@@ -1717,6 +1717,8 @@
       lastLiveState = { kind: 'update', payload: msg };
       if (appState && appState.live) appState.live.lastLiveState = lastLiveState;
       schedulePersistAppState();
+      // Le téléphone suit ce qui est réellement à l'antenne (surlignage + « re-taper = effacer »).
+      if (typeof bspPhoneNotifyLive === 'function') bspPhoneNotifyLive();
     }
 
     function postClear(opts = {}) {
@@ -1744,6 +1746,7 @@
       lastLiveState = { kind: 'clear' };
       if (appState && appState.live) appState.live.lastLiveState = lastLiveState;
       schedulePersistAppState();
+      if (typeof bspPhoneNotifyLive === 'function') bspPhoneNotifyLive();
     }
 
 

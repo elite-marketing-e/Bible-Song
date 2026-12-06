@@ -27,6 +27,39 @@
       } catch (_) { return null; }
     }
 
+    function bspPhoneNorm(s) {
+      return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    }
+
+    // Dit au téléphone ce qui est RÉELLEMENT à l'antenne (d'où que vienne la projection : PC,
+    // téléphone, setlist). Sans ça, le téléphone supposait que sa dernière diapo tapée l'était
+    // toujours : surlignage faux, et « re-taper = effacer » effaçait au lieu de projeter.
+    function bspPhoneNotifyLive() {
+      try {
+        if (!isLive || !livePointer) { bspPhoneReply({ type: 'PHONE_LIVE', kind: '' }); return; }
+        const msg = { type: 'PHONE_LIVE', page: Number(liveLineCursor) || 0 };
+        let item = null, isBible = false;
+        if (livePointer.source === 'schedule') {
+          msg.kind = 'setlist'; msg.i = livePointer.index; item = schedule[livePointer.index];
+          isBible = !!(item && (item._metaKind === 'bible_verse' || item.version));
+        } else if (livePointer.kind === 'bible') {
+          msg.kind = 'bible'; msg.version = livePointer.version; msg.chapterIndex = livePointer.index;
+          item = (bibles[livePointer.version] || [])[livePointer.index]; isBible = true;
+        } else {
+          msg.kind = 'song'; msg.i = livePointer.index; item = songs[livePointer.index];
+          msg.id = (item && item.id) || '';
+        }
+        if (item) {
+          const lpp = Math.max(1, Number(liveLinesPerPage) || Number(linesPerPage) || 1);
+          const pages = getPagesFromItem(item, isBible, lpp);
+          const p = pages[Math.max(0, Math.min(msg.page, pages.length - 1))];
+          msg.text = p ? bspPhoneNorm(bspPhoneStripHtml(p.raw || p.text || '')) : '';
+        }
+        bspPhoneReply(msg);
+      } catch (_) {}
+    }
+    window.bspPhoneNotifyLive = bspPhoneNotifyLive;
+
     function bspPhoneSlidesFor(item, isBible) {
       try {
         // Même pagination que la projection : on fixe sur les lignes-par-page du TYPE.
@@ -69,13 +102,54 @@
       if (typeof relaySend === 'function') relaySend(msg);
     }
 
+    // Découpage en vigueur (lignes/page par type + sections) : envoyé au téléphone pour qu'il
+    // sache quand ses diapos sont périmées (ex. passage de 2 à 1 ligne sur le PC) et les
+    // redemande — sinon il affichait un découpage et l'écran en projetait un autre.
+    function bspPhonePaging() {
+      return {
+        songs: bspPhoneKindLinesPerPage(false),
+        bible: bspPhoneKindLinesPerPage(true),
+        sections: (typeof shouldDisplaySongsBySection === 'function') ? !!shouldDisplaySongsBySection() : false
+      };
+    }
+
+    // Retrouve un chant par son IDENTIFIANT (stable), pas par sa position : la liste peut
+    // être réordonnée entre-temps (tri A-Z au chargement/import, suppression, synchro cloud) ;
+    // la position seule visait alors un AUTRE chant. Repli sur la position si pas d'id.
+    function bspPhoneResolveSongIndex(payload) {
+      const id = String((payload && payload.id) || '');
+      if (id) {
+        const k = songs.findIndex((s) => s && String(s.id || '') === id);
+        if (k >= 0) return k;
+      }
+      const i = Number(payload && payload.i);
+      if (!Number.isInteger(i) || !songs[i]) return -1;
+      // Un id était donné mais ne correspond plus à cette position : chant déplacé/supprimé.
+      if (id && songs[i].id && String(songs[i].id) !== id) return -1;
+      return i;
+    }
+
+    // Même idée pour la setlist (les doublons y sont autorisés : on vérifie le titre).
+    function bspPhoneResolveSetlistIndex(payload) {
+      const i = Number(payload && payload.i);
+      const title = String((payload && payload.title) || '');
+      if (Number.isInteger(i) && schedule[i] && (!title || String(schedule[i].title || '') === title)) return i;
+      if (!title) return -1;
+      let best = -1, bestDist = Infinity;
+      schedule.forEach((e, k) => {
+        if (e && String(e.title || '') === title && Math.abs(k - i) < bestDist) { best = k; bestDist = Math.abs(k - i); }
+      });
+      return best;
+    }
+
     function bspPhoneBuildSync() {
       return {
         type: 'PHONE_SYNC',
         ts: Date.now(),
+        paging: bspPhonePaging(),
         bibleVersions: Object.keys(bibles),
         bibleLanguages: (typeof bspBibleLangs === 'object' && bspBibleLangs) ? bspBibleLangs : {},
-        songs: songs.map((s, i) => ({ i, title: s.title || ('Chant ' + (i + 1)) })),
+        songs: songs.map((s, i) => ({ i, id: (s && s.id) || '', title: s.title || ('Chant ' + (i + 1)) })),
         setlist: schedule.map((e, i) => ({
           i,
           title: e.title || ('Élément ' + (i + 1)),
@@ -111,7 +185,7 @@
         bspPhoneSyncTimer = 0;
         try {
           const msg = bspPhoneBuildSync();
-          const hash = JSON.stringify([msg.bibleVersions, msg.bibleLanguages, msg.songs, msg.setlist, msg.setlistMeta, msg.subtitles, msg.subtitleLiveId, msg.subtitleLiveByOutput, msg.subtitleOutputs]);
+          const hash = JSON.stringify([msg.paging, msg.bibleVersions, msg.bibleLanguages, msg.songs, msg.setlist, msg.setlistMeta, msg.subtitles, msg.subtitleLiveId, msg.subtitleLiveByOutput, msg.subtitleOutputs]);
           if (hash === bspPhoneSyncLastHash) return;
           bspPhoneSyncLastHash = hash;
           bspPhoneReply(msg);
@@ -143,6 +217,7 @@
           bspPhoneReply({
             type: 'PHONE_BIBLE',
             version, book: payload.book, chapter: payload.chapter, chapterIndex: idx,
+            lpp: bspPhoneKindLinesPerPage(true),
             slides: item ? bspPhoneSlidesFor(item, true) : []
           });
           return;
@@ -190,11 +265,15 @@
         }
 
         if (type === 'PHONE_SONG_GET') {
-          const i = Number(payload.i);
-          const song = songs[i];
+          const k = bspPhoneResolveSongIndex(payload);
+          const song = k >= 0 ? songs[k] : null;
           bspPhoneReply({
-            type: 'PHONE_SONG', i,
+            type: 'PHONE_SONG',
+            i: Number(payload.i), // la position DEMANDÉE (le téléphone s'en sert pour filtrer)
+            at: k,                // la position RÉELLE actuelle
+            id: song ? (song.id || '') : String(payload.id || ''),
             title: song ? (song.title || '') : '',
+            lpp: bspPhoneKindLinesPerPage(false),
             slides: song ? bspPhoneSlidesFor(song, false) : []
           });
           return;
@@ -207,6 +286,7 @@
           bspPhoneReply({
             type: 'PHONE_SETLIST_ITEM', i,
             title: entry ? (entry.title || '') : '',
+            lpp: bspPhoneKindLinesPerPage(isBible),
             slides: entry ? bspPhoneSlidesFor(entry, isBible) : []
           });
           return;
@@ -226,13 +306,14 @@
             buttonContextTab = 'bible';
             selectItem(idx, { skipButtonView: false });
           } else if (kind === 'song') {
-            const i = Number(payload.i);
-            if (!songs[i]) return;
+            const i = bspPhoneResolveSongIndex(payload);
+            if (i < 0) return;
             buttonContextTab = 'songs';
             selectItem(i);
           } else if (kind === 'setlist') {
-            const i = Number(payload.i);
-            if (!schedule[i]) return;
+            const i = bspPhoneResolveSetlistIndex(payload);
+            if (i < 0) return;
+            payload.i = i;
             buttonContextTab = 'schedule';
             selectItem(i);
           } else return;
@@ -247,7 +328,24 @@
           const projIsBible = (kind === 'bible') ||
             (kind === 'setlist' && !!(schedule[Number(payload.i)] &&
               (schedule[Number(payload.i)]._metaKind === 'bible_verse' || schedule[Number(payload.i)].version)));
-          const bspLc = bspPhoneKindLinesPerPage(projIsBible);
+          // Découpage : celui avec lequel le TÉLÉPHONE a construit la diapo tapée (envoyé dans
+          // `lpp`), sinon celui du type. Puis on vérifie la page par son TEXTE : si le contenu ou
+          // le découpage a bougé entre-temps, on projette quand même exactement la diapo affichée
+          // sur le téléphone (au lieu de « la même position » qui pointait ailleurs).
+          const phoneLpp = Number(payload.lpp);
+          const bspLc = (Number.isFinite(phoneLpp) && phoneLpp >= 1) ? phoneLpp : bspPhoneKindLinesPerPage(projIsBible);
+          const wantText = bspPhoneNorm(payload.text);
+          if (wantText && currentItem) {
+            try {
+              const pages = getPagesFromItem(currentItem, projIsBible, bspLc);
+              const txt = (p) => bspPhoneNorm(bspPhoneStripHtml(p.raw || p.text || ''));
+              if (!(pages[pageIndex] && txt(pages[pageIndex]) === wantText)) {
+                let best = -1, bestDist = Infinity;
+                pages.forEach((p, k) => { if (txt(p) === wantText && Math.abs(k - pageIndex) < bestDist) { best = k; bestDist = Math.abs(k - pageIndex); } });
+                if (best >= 0) lineCursor = best;
+              }
+            } catch (_) {}
+          }
           if (bspLc != null) {
             const savedLpp = linesPerPage;
             linesPerPage = bspLc;

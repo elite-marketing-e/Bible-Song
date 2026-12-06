@@ -844,6 +844,9 @@
       setSongTranslationProviderStatus('Not tested', 'muted');
       updateBgModePicker();
       saveToStorageDebounced();
+      // Lignes/page ou sections changés → le téléphone reçoit un sync (avec `paging`) et
+      // redemande ses diapos. Groupé + ignoré si rien de visible pour lui n'a changé.
+      if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();
       schedulePersistBackground();
       schedulePersistAnimation();
       schedulePersistTypography();

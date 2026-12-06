@@ -408,9 +408,10 @@
       send({ type: 'PHONE_SYNC_REQUEST' });
     }, 1000);
   }
-  var bible = { version: '', books: [], book: null, chapter: 0, chapterIndex: -1, slides: [], focusPage: -1, fromSearch: '' };
-  var songSel = { i: -1, slides: [] };
-  var setlistSel = { i: -1, slides: [], isOpen: false };
+  var bible = { version: '', books: [], book: null, chapter: 0, chapterIndex: -1, slides: [], focusPage: -1, fromSearch: '', lpp: null };
+  var songSel = { i: -1, id: '', slides: [], lpp: null };
+  var setlistSel = { i: -1, slides: [], isOpen: false, lpp: null, title: '' };
+  var lastPagingSig = '';
   var liveKey = ''; // "kind:i:page" de la slide actuellement en direct (vue de ce téléphone)
 
   function handle(p) {
@@ -424,6 +425,23 @@
         syncReceived = true;
         setStatus('Connecté — vous avez la main', 'on');
         sync = p; renderBibleVersions(); renderSongs(); renderSetlist(); renderSubtitles();
+        // Chant ouvert déplacé dans la liste (tri, suppression…) : on suit son identifiant.
+        if (songSel.id && sync.songs) {
+          for (var si = 0; si < sync.songs.length; si++) { if (sync.songs[si].id === songSel.id) { songSel.i = sync.songs[si].i; break; } }
+        }
+        // Découpage changé sur le PC (lignes/page, sections) : on redemande les diapos ouvertes,
+        // sinon on afficherait un découpage et l'écran en projetterait un autre.
+        var sig = JSON.stringify(p.paging || null);
+        if (lastPagingSig && sig !== lastPagingSig) {
+          if (songSel.i >= 0 && !$('song-detail').classList.contains('hidden')) send({ type: 'PHONE_SONG_GET', i: songSel.i, id: songSel.id });
+          if (setlistSel.i >= 0 && !$('setlist-detail').classList.contains('hidden')) send({ type: 'PHONE_SETLIST_GET', i: setlistSel.i });
+          if (bible.version && bible.book && bible.chapter) send({ type: 'PHONE_BIBLE_GET', version: bible.version, book: bible.book.name, chapter: bible.chapter });
+        }
+        lastPagingSig = sig;
+        break;
+      case 'PHONE_LIVE':
+        liveIdent = p.kind ? p : null;
+        recomputeLiveKey();
         break;
       case 'PHONE_BOOKS':
         if (p.version === bible.version) {
@@ -435,17 +453,21 @@
       case 'PHONE_BIBLE':
         // Ignore une réponse périmée (autre chapitre demandé entre-temps).
         if (p.version === bible.version && bible.book && p.book === bible.book.name && String(p.chapter) === String(bible.chapter)) {
-          bible.chapterIndex = p.chapterIndex; bible.slides = p.slides || []; renderVerses();
+          bible.chapterIndex = p.chapterIndex; bible.slides = p.slides || []; bible.lpp = p.lpp || null; renderVerses(); recomputeLiveKey();
         }
         break;
       case 'PHONE_BIBLE_SEARCH_RESULT':
         if (p.version === bible.version && p.query === searchQuery && ($('bible-search').value || '').trim() === p.query) renderSearchResults(p);
         break;
       case 'PHONE_SONG':
-        if (p.i === songSel.i) { songSel.slides = p.slides || []; renderSongSlides(p.title); }
+        if (p.i === songSel.i || (p.id && p.id === songSel.id)) {
+          if (typeof p.at === 'number' && p.at >= 0) songSel.i = p.at;
+          songSel.id = p.id || songSel.id; songSel.lpp = p.lpp || null;
+          songSel.slides = p.slides || []; renderSongSlides(p.title); recomputeLiveKey();
+        }
         break;
       case 'PHONE_SETLIST_ITEM':
-        if (p.i === setlistSel.i) { setlistSel.slides = p.slides || []; renderSetlistSlides(p.title); }
+        if (p.i === setlistSel.i) { setlistSel.slides = p.slides || []; setlistSel.lpp = p.lpp || null; setlistSel.title = p.title || ''; renderSetlistSlides(p.title); recomputeLiveKey(); }
         break;
       case 'PHONE_ADDED':
         toast(p.ok ? ('Ajouté à la setlist ✓' + (p.what ? '  ' + p.what : '')) : "Échec de l'ajout à la setlist");
@@ -481,10 +503,35 @@
       return;
     }
     var msg = { type: 'PHONE_PROJECT', kind: kind, pageIndex: pageIndex };
-    if (kind === 'bible') { msg.version = bible.version; msg.chapterIndex = bible.chapterIndex; }
-    else msg.i = ref;
+    // On envoie AUSSI l'identité du chant, le découpage avec lequel ces diapos ont été faites
+    // (lpp) et le TEXTE de la diapo : le PC projette exactement ce qui est affiché ici, même si
+    // la liste a été réordonnée ou le découpage changé entre-temps.
+    var slides = [];
+    if (kind === 'bible') { msg.version = bible.version; msg.chapterIndex = bible.chapterIndex; msg.lpp = bible.lpp; slides = bible.slides; }
+    else if (kind === 'song') { msg.i = ref; msg.id = songSel.id || ''; msg.lpp = songSel.lpp; slides = songSel.slides; }
+    else { msg.i = ref; msg.title = setlistSel.title || ''; msg.lpp = setlistSel.lpp; slides = setlistSel.slides; }
+    msg.text = norm(slides[pageIndex] || '');
     send(msg);
     liveKey = key;
+    markLive();
+  }
+  function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  // Ce qui est RÉELLEMENT à l'antenne (annoncé par le PC) → la diapo correspondante dans la vue
+  // ouverte, retrouvée par son texte (le n° de page seul peut différer si le découpage a bougé).
+  var liveIdent = null;
+  function recomputeLiveKey() {
+    var L = liveIdent;
+    if (!L || !L.kind) { liveKey = ''; markLive(); return; }
+    var view = null, ref = null, slides = [];
+    if (L.kind === 'song' && songSel.i >= 0 && ((L.id && songSel.id === L.id) || (!L.id && songSel.i === L.i))) { view = 'song'; ref = songSel.i; slides = songSel.slides; }
+    else if (L.kind === 'bible' && bible.version === L.version && bible.chapterIndex === L.chapterIndex) { view = 'bible'; ref = bible.chapterIndex; slides = bible.slides; }
+    else if (L.kind === 'setlist' && setlistSel.i === L.i) { view = 'setlist'; ref = setlistSel.i; slides = setlistSel.slides; }
+    if (!view) { liveKey = L.kind + ':' + (L.kind === 'bible' ? L.chapterIndex : L.i) + ':' + L.page; markLive(); return; }
+    var want = norm(L.text), best = -1, bestDist = 1e9;
+    for (var k = 0; k < slides.length; k++) {
+      if (norm(slides[k]) === want && Math.abs(k - L.page) < bestDist) { best = k; bestDist = Math.abs(k - L.page); }
+    }
+    liveKey = best >= 0 ? (view + ':' + ref + ':' + best) : '';
     markLive();
   }
   function markLive() {
@@ -718,8 +765,8 @@
     sync.songs.filter(function (s) { return !q || s.title.toLowerCase().indexOf(q) !== -1; })
       .forEach(function (s) {
         var row = rowButton(s.title, null, function () {
-          songSel.i = s.i; songSel.slides = [];
-          send({ type: 'PHONE_SONG_GET', i: s.i });
+          songSel.i = s.i; songSel.id = s.id || ''; songSel.slides = [];
+          send({ type: 'PHONE_SONG_GET', i: s.i, id: songSel.id });
           $('songs-home').classList.add('hidden'); $('song-detail').classList.remove('hidden');
         });
         box.appendChild(withAdd(row, function () {
