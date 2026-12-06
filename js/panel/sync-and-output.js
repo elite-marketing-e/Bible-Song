@@ -1875,7 +1875,7 @@
         liveItem = songs[livePointer.index];
       }
       if (!liveItem) return null;
-      if (liveItem._metaKind === 'section') return null; // séparateur : jamais projeté
+      if (liveItem._metaKind === 'section' || liveItem._metaKind === 'subtitle') return null; // séparateur / sous-titre : jamais projeté comme un chant
       const pendingSongSnapshot = (livePointer.kind === 'songs' && aiPendingSongPageSnapshot &&
         aiPendingSongPageSnapshot.songIndex === livePointer.index)
         ? aiPendingSongPageSnapshot.pageSnapshot

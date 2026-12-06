@@ -315,6 +315,8 @@
       if (bspSubtitlesUndoTimer) clearTimeout(bspSubtitlesUndoTimer);
       bspSubtitlesUndoTimer = setTimeout(() => { bspSubtitlesUndoTimer = 0; if (typeof saveState === 'function') saveState(); }, 500);
       if (typeof saveToStorageDebounced === 'function') saveToStorageDebounced();
+      // Setlist : fiches + espace sous-titre suivent les modifications (voir setlist-subtitles.js).
+      if (typeof bspSetlistSubOnLibraryChange === 'function') bspSetlistSubOnLibraryChange();
     }
 
     // ── PRESET ISOLÉ : export/import des SOUS-TITRES SEULS (fichier .json à part) ──
@@ -519,6 +521,7 @@
       bspRenderSubtitleOnAir();
       bspSubtitleRenderListBadges();
       if (typeof bspSubtitleEditorLiveRefresh === 'function') { try { bspSubtitleEditorLiveRefresh(); } catch (_) {} }
+      if (typeof bspSetlistSubOnLiveChange === 'function') { try { bspSetlistSubOnLiveChange(); } catch (_) {} }
     }
     function bspSubtitleRenderListBadges() {
       const listEl = document.getElementById('subtitle-lib-list');
@@ -604,6 +607,7 @@
       if (i === -1) return;
       bspSubtitles.splice(i, 1);
       if (bspSubtitleSelectedId === id) { bspSubtitleSelectedId = bspSubtitles.length ? bspSubtitles[0].id : null; bspSubtitleWork = null; }
+      if (typeof bspSetlistSubOnLibraryDelete === 'function') bspSetlistSubOnLibraryDelete(id);
       bspSubtitlesPersist();
       bspRenderSubtitleLibrary();
     }

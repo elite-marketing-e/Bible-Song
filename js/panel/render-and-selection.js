@@ -783,6 +783,8 @@
       const q = normalizeSearchText(qRaw);
       list.replaceChildren();
       list._navMirrorItems = [];
+      // L'espace sous-titre n'existe que dans la setlist : on le ferme en changeant d'onglet.
+      if (sidebarTab !== 'schedule' && typeof bspSsvClose === 'function') bspSsvClose();
       if (sidebarTab === 'bible' && qRaw.trim().length >= 2 && !isBibleReferenceQuery(qRaw)) {
         renderBibleSearchResults(qRaw);
         return;
@@ -837,6 +839,14 @@
           bspBuildSetlistSectionRow(div, s, i);
           frag.appendChild(div);
           navMirrorItems.push({ row: div, title: s.title || '', snippet: '', active: false, activate: () => {} });
+          return;
+        }
+        // Sous-titre de setlist — « fiche » (photo, catégorie, nom) ; ouvre l'espace sous-titre.
+        if (s && s._metaKind === 'subtitle') {
+          if (!scheduleUi || typeof bspBuildSetlistSubtitleRow !== 'function') return;
+          bspBuildSetlistSubtitleRow(div, s, i, list);
+          frag.appendChild(div);
+          navMirrorItems.push({ row: div, title: s.title || '', snippet: '', active: false, activate: () => { if (typeof bspSsvOpen === 'function') bspSsvOpen(s); } });
           return;
         }
         const left = document.createElement('span');
@@ -2162,6 +2172,13 @@
       const preserveButtonScroll = !!opts.preserveButtonScroll;
       const skipButtonView = !!opts.skipButtonView;
       let list = getButtonContextList();
+      // Entrée « sous-titre » de la setlist : elle n'a pas de diapos — elle ouvre l'espace
+      // sous-titre à droite (aperçu / Live / écrans) sans toucher à l'élément courant.
+      if (list[i] && list[i]._metaKind === 'subtitle') {
+        if (typeof bspSsvOpen === 'function') bspSsvOpen(list[i]);
+        return;
+      }
+      if (typeof bspSsvClose === 'function') bspSsvClose();
       currentIndex = i; currentItem = list[i] || null;
       if (!currentItem) return;
       if (!getIsBibleItem(currentItem)) normalizeSongTranslationState(currentItem);

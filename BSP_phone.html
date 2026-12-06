@@ -800,6 +800,25 @@
     var box = $('setlist-home'); box.innerHTML = '';
     if (!sync.setlist.length) box.innerHTML = '<p style="color:var(--muted)">La setlist est vide.</p>';
     sync.setlist.forEach(function (e) {
+      if (e.kind === 'section') {
+        var sec = document.createElement('div');
+        sec.textContent = e.title;
+        sec.style.cssText = 'margin:14px 2px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)';
+        box.appendChild(sec);
+        return;
+      }
+      if (e.kind === 'subtitle') {
+        // Sous-titre de la setlist : un tap le diffuse sur TOUS les écrans, un 2e tap le masque.
+        var onAir = !!(e.subId && sync.subtitleLiveId === e.subId);
+        var rb = rowButton((onAir ? '● ' : '') + e.title, onAir ? 'LIVE' : 'SOUS-TITRE', function () {
+          if (!e.subId) return;
+          if (sync.subtitleLiveId === e.subId) send({ type: 'PHONE_SUB_HIDE', target: 'all' });
+          else send({ type: 'PHONE_SUB_SHOW', id: e.subId, target: 'all' });
+        });
+        if (onAir) { rb.style.borderColor = '#ff453a'; var tg = rb.querySelector('.tag'); if (tg) { tg.style.color = '#fff'; tg.style.background = '#ff453a'; tg.style.borderColor = '#ff453a'; } }
+        box.appendChild(rb);
+        return;
+      }
       box.appendChild(rowButton(e.title, e.kind === 'bible' ? 'BIBLE' : 'CHANT', function () {
         setlistSel.i = e.i; setlistSel.slides = [];
         send({ type: 'PHONE_SETLIST_GET', i: e.i });

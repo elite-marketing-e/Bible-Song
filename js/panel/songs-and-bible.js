@@ -1309,7 +1309,7 @@
       if (typeof bspSetTextHidden === 'function') bspSetTextHidden(false, { push: false });
       applyProgramDisplaySource('lyrics');
       if (!currentItem) return;
-      if (currentItem._metaKind === 'section') return; // les sections ne se projettent pas
+      if (currentItem._metaKind === 'section' || currentItem._metaKind === 'subtitle') return; // sections / sous-titres : pas de projection de texte
       const isBible = getIsBibleItem(currentItem);
       const scheduleProjectIndex = isCurrentItemFromScheduleList() ? currentIndex : -1;
       if (!isBible && activeRatio === 'custom') {
@@ -1382,7 +1382,7 @@
             setlistBehavior.advancePreviewAfterLive && scheduleProjectIndex < (schedule.length - 1)) {
           // Avancer jusqu'au prochain élément PROJETABLE en sautant les sections (séparateurs).
           let nextIndex = scheduleProjectIndex + 1;
-          while (nextIndex < schedule.length && schedule[nextIndex] && schedule[nextIndex]._metaKind === 'section') nextIndex += 1;
+          while (nextIndex < schedule.length && schedule[nextIndex] && (schedule[nextIndex]._metaKind === 'section' || schedule[nextIndex]._metaKind === 'subtitle')) nextIndex += 1;
           const nextEntry = schedule[nextIndex];
           if (nextEntry) {
             scheduleReturnTarget = buildScheduleRestoreTarget(nextEntry);

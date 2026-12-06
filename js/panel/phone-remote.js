@@ -150,11 +150,20 @@
         bibleVersions: Object.keys(bibles),
         bibleLanguages: (typeof bspBibleLangs === 'object' && bspBibleLangs) ? bspBibleLangs : {},
         songs: songs.map((s, i) => ({ i, id: (s && s.id) || '', title: s.title || ('Chant ' + (i + 1)) })),
-        setlist: schedule.map((e, i) => ({
+        setlist: schedule.map((e, i) => (e && e._metaKind === 'subtitle') ? {
+          i,
+          title: e.title || ('Sous-titre ' + (i + 1)),
+          kind: 'subtitle',
+          subId: e.subId || ''
+        } : (e && e._metaKind === 'section') ? {
+          i,
+          title: e.title || '',
+          kind: 'section'
+        } : {
           i,
           title: e.title || ('Élément ' + (i + 1)),
           kind: (e._metaKind === 'bible_verse' || e.version) ? 'bible' : 'song'
-        })),
+        }),
         setlistMeta: {
           title: (typeof setlistMeta !== 'undefined' && setlistMeta.title) || '',
           comment: (typeof setlistMeta !== 'undefined' && setlistMeta.comment) || ''

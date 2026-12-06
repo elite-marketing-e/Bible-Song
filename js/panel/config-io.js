@@ -411,6 +411,8 @@
       const clean = list.filter(e => e && typeof e === 'object');
       if (replace) schedule.length = 0;
       clean.forEach(e => schedule.push(JSON.parse(JSON.stringify(e))));
+      // Sous-titres de la setlist absents de la bibliothèque (autre PC) : recréés depuis leur copie.
+      if (typeof bspSetlistSubRestoreFromSnapshots === 'function') bspSetlistSubRestoreFromSnapshots();
       if (typeof renderSongs === 'function' && sidebarTab === 'schedule') renderSongs();
       if (typeof saveState === 'function') saveState();
       if (typeof saveToStorageDebounced === 'function') saveToStorageDebounced();
