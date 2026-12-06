@@ -323,6 +323,35 @@
       f.appendChild(a); f.appendChild(b);
       return f;
     }
+    function bspSsvEditField(k, control) {
+      const f = document.createElement('label'); f.className = 'bsp-ssv__field is-edit';
+      const a = document.createElement('span'); a.className = 'k'; a.textContent = k;
+      f.appendChild(a); f.appendChild(control);
+      return f;
+    }
+    // Saisie directe Libellé / Texte → modèle de base, sauvegarde, et mise à jour de la diffusion
+    // si ce sous-titre est à l'antenne (même logique que l'édition depuis le téléphone).
+    function bspSsvEditText(field, v) {
+      const cur = bspSsvSubOf(bspSsvEntry);
+      if (!cur) return;
+      cur[field] = field === 'label' ? String(v).slice(0, 400) : String(v).slice(0, 4000);
+      if (typeof bspSubtitleWork !== 'undefined') bspSubtitleWork = null;
+      if (typeof bspSubtitlesPersist === 'function') bspSubtitlesPersist();
+      bspSsvRebroadcast(cur.id);
+    }
+    let bspSsvRebroadcastTimer = 0;
+    function bspSsvRebroadcast(id) {
+      if (bspSsvRebroadcastTimer) clearTimeout(bspSsvRebroadcastTimer);
+      bspSsvRebroadcastTimer = setTimeout(() => {
+        bspSsvRebroadcastTimer = 0;
+        const sub = bspGetSubtitle(id);
+        if (!sub || typeof bspSubtitleBroadcast !== 'function') return;
+        if (bspSubtitleLiveId === id) bspSubtitleBroadcast('show', sub, 'all');
+        Object.keys(bspSubtitleLiveByOutput || {}).forEach((tg) => { if (bspSubtitleLiveByOutput[tg] === id) bspSubtitleBroadcast('show', sub, tg); });
+        if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();
+      }, 450);
+    }
+
     function bspSsvPositionLabel(p) {
       const [v, h] = String(p || 'bot-left').split('-');
       const vv = { top: 'Haut', mid: 'Milieu', bot: 'Bas' }[v] || v;
@@ -366,21 +395,45 @@
       const pBtn = document.createElement('button'); pBtn.type = 'button'; pBtn.id = 'bsp-ssv-preview-btn';
       const lBtn = document.createElement('button'); lBtn.type = 'button'; lBtn.id = 'bsp-ssv-live-btn';
       btns.appendChild(pBtn); btns.appendChild(lBtn);
-      pv.appendChild(pvHead); pv.appendChild(stage); pv.appendChild(btns);
+      // Boutons AU-DESSUS de l'aperçu : toujours visibles sans faire défiler.
+      pv.appendChild(pvHead); pv.appendChild(btns); pv.appendChild(stage);
       row.appendChild(pv);
 
       const ct = document.createElement('section'); ct.className = 'bsp-ssv__content';
       const ctLabel = document.createElement('span'); ctLabel.className = 'bsp-ssv__label'; ctLabel.textContent = bspSsvT('setlist_subtitle_content', 'Contenu');
       ct.appendChild(ctLabel);
       const anim = sub.animMode === 'segmented' ? bspSsvT('setlist_subtitle_anim_seg', 'Segmentée') : ((sub.anim && sub.anim.template) || 'fade');
-      ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_type', 'Catégorie'), bspSubtitleTypeLabel(sub.type)));
-      ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_label', 'Libellé'), sub.label));
-      ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_value', 'Texte'), sub.value));
+      // Catégorie / Libellé / Texte : modifiables directement ici (le reste via le pop-up).
+      const typeSel = document.createElement('select');
+      typeSel.id = 'bsp-ssv-in-type'; typeSel.className = 'bsp-ssv__input';
+      (typeof BSP_SUBTITLE_TYPES !== 'undefined' ? BSP_SUBTITLE_TYPES : ['theme', 'speaker', 'officiant', 'note']).forEach((tp) => {
+        const o = document.createElement('option'); o.value = tp; o.textContent = bspSubtitleTypeLabel(tp);
+        if (tp === sub.type) o.selected = true;
+        typeSel.appendChild(o);
+      });
+      typeSel.onchange = () => {
+        const cur = bspSsvSubOf(bspSsvEntry);
+        if (!cur || typeof bspSubtitleSetType !== 'function') return;
+        bspSubtitleSetType(cur, typeSel.value); // couleur signature + libellé par défaut, persiste
+        bspSsvRebroadcast(cur.id);
+      };
+      ct.appendChild(bspSsvEditField(bspSsvT('setlist_subtitle_f_type', 'Catégorie'), typeSel));
+      const labelIn = document.createElement('input');
+      labelIn.type = 'text'; labelIn.id = 'bsp-ssv-in-label'; labelIn.className = 'bsp-ssv__input';
+      labelIn.value = sub.label || ''; labelIn.autocomplete = 'off';
+      labelIn.oninput = () => bspSsvEditText('label', labelIn.value);
+      ct.appendChild(bspSsvEditField(bspSsvT('setlist_subtitle_f_label', 'Libellé'), labelIn));
+      const valueIn = document.createElement('textarea');
+      valueIn.id = 'bsp-ssv-in-value'; valueIn.className = 'bsp-ssv__input'; valueIn.rows = 2;
+      valueIn.value = sub.value || '';
+      valueIn.placeholder = bspSsvT('setlist_subtitle_value_ph', 'Nom, titre…');
+      valueIn.oninput = () => bspSsvEditText('value', valueIn.value);
+      ct.appendChild(bspSsvEditField(bspSsvT('setlist_subtitle_f_value', 'Texte'), valueIn));
       ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_photo', 'Photo'), (sub.image && sub.image.on && sub.image.ref) ? bspSsvT('setlist_subtitle_photo_yes', 'Oui (banque média)') : bspSsvT('setlist_subtitle_photo_no', 'Aucune')));
       ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_pos', 'Position'), bspSsvPositionLabel(sub.position)));
       ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_anim', 'Animation'), anim));
       const hint = document.createElement('span'); hint.className = 'bsp-ssv__hint';
-      hint.textContent = bspSsvT('setlist_subtitle_hint', 'Tout se modifie via « Modifier les paramètres ».');
+      hint.textContent = bspSsvT('setlist_subtitle_hint2', 'Photo, position, animation et design : « Modifier les paramètres ».');
       ct.appendChild(hint);
       row.appendChild(ct);
       el.appendChild(row);
@@ -504,7 +557,21 @@
         bspSetlistSubSyncSnapshots();
         if (bspSsvEntry) {
           if (!bspSsvSubOf(bspSsvEntry)) bspSsvClose();
-          else if (!(bspSubtitlePreviewTimer)) bspSsvRender();
+          else if (!(bspSubtitlePreviewTimer)) {
+            // Re-rendu SANS perdre la saisie en cours (champ + curseur restaurés).
+            const ae = document.activeElement;
+            const focusId = (ae && ae.id && ae.id.indexOf('bsp-ssv-in-') === 0) ? ae.id : '';
+            const selS = focusId && typeof ae.selectionStart === 'number' ? ae.selectionStart : null;
+            const selE = focusId && typeof ae.selectionEnd === 'number' ? ae.selectionEnd : null;
+            const scroller = document.getElementById('bsp-ssv');
+            const scrollTop = scroller ? scroller.scrollTop : 0;
+            bspSsvRender();
+            if (scroller) scroller.scrollTop = scrollTop;
+            if (focusId) {
+              const n = document.getElementById(focusId);
+              if (n) { n.focus(); if (selS != null && typeof n.setSelectionRange === 'function') { try { n.setSelectionRange(selS, selE); } catch (_) {} } }
+            }
+          }
         }
         if (typeof sidebarTab !== 'undefined' && sidebarTab === 'schedule' && Array.isArray(schedule) && schedule.some(bspSsvIsEntry) && typeof renderSongs === 'function') renderSongs();
       }, 220);

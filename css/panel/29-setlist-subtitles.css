@@ -103,3 +103,14 @@
 .bsp-ssv__status { font-size: 11px; color: var(--text-secondary); min-height: 15px; }
 .bsp-ssv__status.mine { color: #ff6961; font-weight: 600; }
 .bsp-ssv__screen .bsp-st-btn { min-height: 36px; font-weight: 700; }
+
+/* Champs modifiables directement dans « Contenu » */
+.bsp-ssv__field.is-edit { gap: 5px; cursor: default; }
+.bsp-ssv__input {
+  width: 100%; box-sizing: border-box; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.12); border-radius: 8px;
+  color: var(--text); font: inherit; font-size: 13px; padding: 7px 9px; min-height: 34px; resize: vertical;
+}
+.bsp-ssv__input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(10,132,255,.25); }
+textarea.bsp-ssv__input { min-height: 52px; line-height: 1.35; }
+/* L'aperçu ne dépasse pas ~la moitié de la hauteur de l'écran (les boutons restent au-dessus). */
+.bsp-ssv__stage { max-width: calc(48vh * 16 / 9); }
