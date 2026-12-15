@@ -1310,6 +1310,9 @@
       applyProgramDisplaySource('lyrics');
       if (!currentItem) return;
       if (currentItem._metaKind === 'section' || currentItem._metaKind === 'subtitle') return; // sections / sous-titres : pas de projection de texte
+      // Projection VOLONTAIRE d'un verset/chant : il remplace aussi les sous-titres joués en isolé
+      // sur un écran (le hide ciblé part AVANT l'UPDATE du nouveau contenu).
+      if (trigger && typeof bspSubtitleHideIsolatedForContent === 'function') { try { bspSubtitleHideIsolatedForContent(); } catch (_) {} }
       const isBible = getIsBibleItem(currentItem);
       const scheduleProjectIndex = isCurrentItemFromScheduleList() ? currentIndex : -1;
       if (!isBible && activeRatio === 'custom') {

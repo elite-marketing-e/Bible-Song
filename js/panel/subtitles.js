@@ -493,6 +493,19 @@
       bspSubtitleRefreshLiveUi();
       if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();
     }
+    // L'opérateur PROJETTE un nouveau verset/chant (action volontaire — projectLive(true)) : les
+    // sous-titres joués en ISOLÉ sur un écran sont remplacés par ce contenu, comme le Live global.
+    // (Les renvois automatiques du même verset — battement, resync, réglages — passent par
+    // postUpdate sans cet appel : le play isolé reste alors affiché, cf. fix #5.)
+    function bspSubtitleHideIsolatedForContent() {
+      const targets = Object.keys(bspSubtitleLiveByOutput || {}).filter((k) => bspSubtitleLiveByOutput[k]);
+      if (!targets.length) return false;
+      targets.forEach((tg) => { delete bspSubtitleLiveByOutput[tg]; bspSubtitleBroadcast('hide', null, tg); });
+      bspSubtitleRefreshLiveUi();
+      if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();
+      return true;
+    }
+    window.bspSubtitleHideIsolatedForContent = bspSubtitleHideIsolatedForContent;
     function bspSubtitleShortName(id) {
       const sub = bspGetSubtitle(id);
       if (!sub) return '—';
