@@ -330,27 +330,14 @@
       f.appendChild(a); f.appendChild(control);
       return f;
     }
-    // Saisie directe Libellé / Texte → modèle de base, sauvegarde, et mise à jour de la diffusion
-    // si ce sous-titre est à l'antenne (même logique que l'édition depuis le téléphone).
+    // Saisie directe Libellé / Texte → modèle de base, sauvegarde ; bspSubtitlesPersist met aussi à
+    // jour les écrans si ce sous-titre est à l'antenne.
     function bspSsvEditText(field, v) {
       const cur = bspSsvSubOf(bspSsvEntry);
       if (!cur) return;
       cur[field] = field === 'label' ? String(v).slice(0, 400) : String(v).slice(0, 4000);
       if (typeof bspSubtitleWork !== 'undefined') bspSubtitleWork = null;
       if (typeof bspSubtitlesPersist === 'function') bspSubtitlesPersist();
-      bspSsvRebroadcast(cur.id);
-    }
-    let bspSsvRebroadcastTimer = 0;
-    function bspSsvRebroadcast(id) {
-      if (bspSsvRebroadcastTimer) clearTimeout(bspSsvRebroadcastTimer);
-      bspSsvRebroadcastTimer = setTimeout(() => {
-        bspSsvRebroadcastTimer = 0;
-        const sub = bspGetSubtitle(id);
-        if (!sub || typeof bspSubtitleBroadcast !== 'function') return;
-        if (bspSubtitleLiveId === id) bspSubtitleBroadcast('show', sub, 'all');
-        Object.keys(bspSubtitleLiveByOutput || {}).forEach((tg) => { if (bspSubtitleLiveByOutput[tg] === id) bspSubtitleBroadcast('show', sub, tg); });
-        if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();
-      }, 450);
     }
 
     function bspSsvPositionLabel(p) {
@@ -403,7 +390,8 @@
       const ct = document.createElement('section'); ct.className = 'bsp-ssv__content';
       const ctLabel = document.createElement('span'); ctLabel.className = 'bsp-ssv__label'; ctLabel.textContent = bspSsvT('setlist_subtitle_content', 'Contenu');
       ct.appendChild(ctLabel);
-      const anim = sub.animMode === 'segmented' ? bspSsvT('setlist_subtitle_anim_seg', 'Segmentée') : ((sub.anim && sub.anim.template) || 'fade');
+      const mdl = (window.bspLtx && window.bspLtx.model(sub)) || null;
+      const anim = mdl ? bspSubtitleT('subtitle_model_' + sub.preset.id, mdl.t) : sub.animMode === 'segmented' ? bspSsvT('setlist_subtitle_anim_seg', 'Segmentée') : ((sub.anim && sub.anim.template) || 'fade');
       // Catégorie / Libellé / Texte : modifiables directement ici (le reste via le pop-up).
       const typeSel = document.createElement('select');
       typeSel.id = 'bsp-ssv-in-type'; typeSel.className = 'bsp-ssv__input';
@@ -416,7 +404,6 @@
         const cur = bspSsvSubOf(bspSsvEntry);
         if (!cur || typeof bspSubtitleSetType !== 'function') return;
         bspSubtitleSetType(cur, typeSel.value); // couleur signature + libellé par défaut, persiste
-        bspSsvRebroadcast(cur.id);
       };
       ct.appendChild(bspSsvEditField(bspSsvT('setlist_subtitle_f_type', 'Catégorie'), typeSel));
       const labelIn = document.createElement('input');

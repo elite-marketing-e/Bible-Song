@@ -147,13 +147,57 @@ function createPanelWindow() {
   });
   attachRendererRecovery(panelWin);
   panelWin.loadURL(`${BASE_URL}/panel`);
-  panelWin.on('closed', () => { panelWin = null; });
+  panelWin.on('closed', () => {
+    panelWin = null;
+    if (subtitleWin && !subtitleWin.isDestroyed()) subtitleWin.close(); // elle dépend du panneau
+  });
   // Les liens externes s'ouvrent dans le navigateur système, pas dans l'app.
-  panelWin.webContents.setWindowOpenHandler(({ url }) => {
+  panelWin.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    // Fenêtre Sous-titres : page vide remplie par le panneau (js/panel/subtitle-window.js).
+    if (frameName === 'bsp_subtitles' && url === 'about:blank') {
+      const st = readSubtitleWinState();
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: Object.assign({
+          minWidth: 720, minHeight: 480, backgroundColor: '#0d1017', icon: APP_ICON, autoHideMenuBar: true,
+          title: `Sous-titres — ${APP_NAME}`, minimizable: true, maximizable: true, resizable: true
+        }, st.bounds || {})
+      };
+    }
     if (url.startsWith(BASE_URL)) return { action: 'allow' };
     shell.openExternal(url);
     return { action: 'deny' };
   });
+  panelWin.webContents.on('did-create-window', (win, { frameName }) => { if (frameName === 'bsp_subtitles') trackSubtitleWindow(win); });
+}
+
+// ── Fenêtre Sous-titres : taille, place et état agrandi retenus d'une fois à l'autre ──
+let subtitleWin = null;
+const subtitleWinFile = () => path.join(app.getPath('userData'), 'bsp-subtitle-window.json');
+function readSubtitleWinState() {
+  let st = null;
+  try { st = JSON.parse(fs.readFileSync(subtitleWinFile(), 'utf8')); } catch (_) {}
+  if (!st || !st.bounds) return { bounds: null, maximized: true }; // 1re ouverture : plein cadre
+  // Un écran a pu être débranché : on ne garde la place que si elle est encore visible.
+  const b = st.bounds;
+  const seen = screen.getAllDisplays().some((d) => b.x + 80 < d.workArea.x + d.workArea.width && b.x + b.width - 80 > d.workArea.x
+    && b.y + 30 < d.workArea.y + d.workArea.height && b.y >= d.workArea.y - 10);
+  return seen ? st : { bounds: null, maximized: !!st.maximized };
+}
+function trackSubtitleWindow(win) {
+  subtitleWin = win;
+  // Remplie par le panneau : la recharger la laisserait vide, on la ferme (il suffit de la rouvrir).
+  win.webContents.on('render-process-gone', () => { if (!win.isDestroyed()) win.destroy(); });
+  if (readSubtitleWinState().maximized) win.maximize();
+  let timer = null;
+  const save = () => {
+    if (win.isDestroyed() || win.isMinimized()) return;
+    try { fs.writeFileSync(subtitleWinFile(), JSON.stringify({ bounds: win.getNormalBounds(), maximized: win.isMaximized() })); } catch (_) {}
+  };
+  const later = () => { clearTimeout(timer); timer = setTimeout(save, 400); };
+  ['resize', 'move', 'maximize', 'unmaximize'].forEach((ev) => win.on(ev, later));
+  win.on('close', () => { clearTimeout(timer); save(); });
+  win.on('closed', () => { if (subtitleWin === win) subtitleWin = null; });
 }
 
 function displayById(displayId) {
@@ -333,6 +377,11 @@ function registerIpc() {
   });
   // Anti-veille : actif seulement pendant une projection (Windows le libère seul à la fermeture).
   let awakeId = -1;
+  ipcMain.on('bsp:subtitle-window-show', () => {
+    if (!subtitleWin || subtitleWin.isDestroyed()) return;
+    if (subtitleWin.isMinimized()) subtitleWin.restore();
+    subtitleWin.focus();
+  });
   ipcMain.on('bsp:projecting', (e, on) => {
     if (!panelWin || e.sender !== panelWin.webContents) return;
     const active = awakeId !== -1 && powerSaveBlocker.isStarted(awakeId);

@@ -102,6 +102,7 @@
     })();
   </script>
   <script src="js/panel/subtitles.js"></script>
+  <script src="js/panel/subtitle-presets.js"></script>
   <script src="js/panel/slides-display.js"></script>
   <script>
     'use strict';
@@ -254,7 +255,7 @@
     // Marqueur de build VISIBLE : permet de vérifier que c'est bien le dernier code qui
     // tourne (et non une version en cache OBS/Electron). Affiché 6 s en bas à gauche au
     // chargement, loggé en console, et repris dans l'overlay debug.
-    const BSP_BUILD = 'BUILD-22 · 2026-12-24 (son partout)';
+    const BSP_BUILD = 'BUILD-26 · 2026-12-24 (sous-titres animés)';
     // Le tampon de build VERT n'apparaît plus automatiquement sur les écrans (demandé : sorties
     // propres). Il reste loggé en console et repris dans l'overlay debug (touche « d ») pour
     // vérifier au besoin que c'est bien le dernier code qui tourne.
@@ -518,7 +519,7 @@
     }
 
     function sendDisplayHello(reason) {
-      const msg = { type: 'HELLO', proto: 1, sender: 'display', clientId: relayClientId, reason, ts: Date.now() };
+      const msg = { type: 'HELLO', proto: 1, sender: 'display', build: BSP_BUILD, clientId: relayClientId, reason, ts: Date.now() };
       if (channel) channel.postMessage(msg);
       relaySend(msg);
     }
@@ -534,6 +535,21 @@
       if (!host || !port) return '';
       return `${protocol}//${host}:${port}`;
     }
+
+    // OBS garde sa page ouverte des heures : après une mise à jour de l'app, elle tournerait encore
+    // avec l'ancien code. À chaque reconnexion au serveur, si ses fichiers ont changé → rechargement.
+    let bspPageStamp = null;
+    async function bspReloadIfOutdated() {
+      if (!/^http/.test(window.location.protocol)) return;
+      try {
+        const r = await fetch('/api/display-stamp', { cache: 'no-store' });
+        if (!r.ok) return;
+        const stamp = await r.text();
+        if (bspPageStamp === null) bspPageStamp = stamp;
+        else if (stamp !== bspPageStamp) window.location.reload();
+      } catch (_) {}
+    }
+    bspReloadIfOutdated();
 
     function disconnectRelay() {
       if (relayReconnectTimer) {
@@ -583,6 +599,7 @@
         relayBackoff = 1500;
         relayConnectedOnce = true;
         sendDisplayHello('relay-open');
+        bspReloadIfOutdated();
       };
       relaySocket.onclose = (event) => {
         // 4401 = code refusé, 4409 = slot téléphone occupé : se reconnecter avec le
@@ -633,21 +650,27 @@
       // Sur <body> : masque le texte ET les couches de fond (hors #display-container).
       document.body.classList.toggle('bsp-sub-hide-content', !!hide);
     }
-    function bspSubShowNow(sub) {
+    function bspSubShowNow(sub, still) {
       const overlay = document.getElementById('subtitle-overlay');
       if (!overlay || typeof bspSubtitleRenderStage !== 'function') return;
       const s = (typeof bspNormalizeSubtitle === 'function') ? bspNormalizeSubtitle(sub) : sub;
       bspSubtitleRenderStage(overlay, s);
       const card = (typeof bspSubtitleCardEl === 'function') ? bspSubtitleCardEl(overlay) : (overlay.firstElementChild && overlay.firstElementChild.firstElementChild);
-      if (card && typeof bspSubtitlePlaySequence === 'function') bspSubtitlePlaySequence(card, s, 'in');
+      if (!still && card && typeof bspSubtitlePlaySequence === 'function') bspSubtitlePlaySequence(card, s, 'in');
     }
+    // Sortie EN COURS : { then, timer }. Les modèles animés sortent en 2 à 3 s : tout ce qui arrive
+    // pendant ce temps (verset, effacement, autre sous-titre) doit gagner sur la fin de la sortie.
+    let bspSubExit = null;
     function bspSubHideActive(then) {
       const overlay = document.getElementById('subtitle-overlay');
       const s = bspSubActive; bspSubActive = null; bspSubActiveTargeted = false;
+      const exit = bspSubExit = { then: then || null, timer: 0, hurry: () => {} };
       const finish = () => {
+        if (bspSubExit !== exit) return;
+        bspSubExit = null;
         if (overlay) overlay.innerHTML = '';
         bspSubFadeContent(false);
-        if (then) { then(); return; }
+        if (exit.then) { exit.then(); return; }
         // Plus de sous-titre ET aucun contenu dessous → l'écran disparaît (comme un effacement).
         const txt = document.getElementById('text-container');
         if (!txt || !txt.textContent.trim()) bspSetWindowVisible(false, 300);
@@ -656,8 +679,17 @@
         const card = (typeof bspSubtitleCardEl === 'function') ? bspSubtitleCardEl(overlay) : (overlay.firstElementChild && overlay.firstElementChild.firstElementChild);
         if (card) {
           const ns = (typeof bspNormalizeSubtitle === 'function') ? bspNormalizeSubtitle(s) : s;
-          const outTotal = bspSubtitlePlaySequence(card, ns, 'out');
-          setTimeout(finish, Math.max(0, outTotal) + 60);
+          // Un verset/chant attend derrière : la sortie d'un modèle animé est limitée à 1,2 s.
+          const outTotal = bspSubtitlePlaySequence(card, ns, 'out', then ? 1200 : 0);
+          exit.timer = setTimeout(finish, Math.max(0, outTotal) + 60);
+          // Contenu arrivé pendant la sortie : elle se termine en 1,2 s au plus.
+          const endAt = performance.now() + outTotal;
+          exit.hurry = () => {
+            const left = endAt - performance.now();
+            if (!card._ltx || left <= 1200) return;
+            overlay.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = left / 1200; });
+            clearTimeout(exit.timer); exit.timer = setTimeout(finish, 1260); exit.hurry = () => {};
+          };
           return;
         }
       }
@@ -665,13 +697,23 @@
     }
     function bspDisplaySubtitle(action, sub, isolated) {
       if (action === 'show' && sub) {
+        if (bspSubExit) { const ex = bspSubExit; bspSubExit = null; clearTimeout(ex.timer); if (ex.then) ex.then(); }
         const overlay = document.getElementById('subtitle-overlay'); if (overlay) overlay.innerHTML = '';
         bspSubActive = sub;
         bspSubActiveTargeted = !!isolated;                         // play isolé → persiste jusqu'au Stop
         bspSetWindowVisible(true, 300);                            // écran effacé → réapparaît pour le sous-titre
         bspSubFadeContent(true);                                   // le verset/chant disparaît (fondu)
         setTimeout(() => { if (bspSubActive === sub) bspSubShowNow(sub); }, 300); // puis le sous-titre entre
+      } else if (action === 'update' && sub) {
+        // Réglage modifié pendant la diffusion : redessine sur place (rien si ce n'est pas CE sous-titre).
+        if (!bspSubActive || bspSubActive.id !== sub.id) return;
+        const id = (x) => (x.preset && x.preset.id) || 0;
+        const overlay = document.getElementById('subtitle-overlay');
+        const still = id(sub) === id(bspSubActive) && overlay && overlay.childElementCount > 0;
+        bspSubActive = sub;
+        bspSubShowNow(sub, still);
       } else if (action === 'hide') {
+        if (!bspSubActive && bspSubExit) return; // déjà en train de sortir
         bspSubHideActive();
       }
     }
@@ -688,6 +730,7 @@
           }
           case 'CLEAR':
             hasSynced = true;
+            if (bspSubExit && (!d.seq || d.seq > lastSeq)) bspSubExit.then = null; // l'effacement gagne
             if (acceptSeq(d.seq)) clearDisplay({ fade: d.fade !== false, duration: d.transitionDuration });
             break;
           case 'SUBTITLE': {
@@ -712,13 +755,15 @@
             const up = bspResolveDesignedPayload(d);
             // Per-output blank (remote screen play/Stop): this output's content is hidden
             // while others carry on. Connection stays open.
-            if (up && up.__blankOutput) { clearDisplay({ fade: true }); break; }
+            if (up && up.__blankOutput) { if (bspSubExit) bspSubExit.then = null; clearDisplay({ fade: true }); break; }
             // Enchaînement sous-titre → contenu : si un sous-titre GLOBAL (Live) est affiché, on
             // le fait sortir (animation inverse) PUIS on applique le nouveau verset/chant.
             // Un PLAY ISOLÉ (bspSubActiveTargeted) doit RESTER jusqu'au Stop : on rafraîchit le
             // contenu caché EN DESSOUS (il reste masqué par .bsp-sub-hide-content) sans chasser
             // le sous-titre — sinon le verset Live qui continue de pousser le ferait redisparaître.
-            if (bspSubActive && !bspSubActiveTargeted) { bspSubHideActive(() => applyUpdateWithThrottle(up)); }
+            // Sortie déjà en cours : c'est CE contenu, le plus récent, qui apparaîtra à la fin.
+            if (!bspSubActive && bspSubExit) { bspSubExit.then = () => applyUpdateWithThrottle(up); bspSubExit.hurry(); }
+            else if (bspSubActive && !bspSubActiveTargeted) { bspSubHideActive(() => applyUpdateWithThrottle(up)); }
             else applyUpdateWithThrottle(up);
             break;
           }

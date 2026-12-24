@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('bspDesktop', {
   setOutputVisible: (visible, fadeMs) => ipcRenderer.send('bsp:output-visibility', !!visible, Number(fadeMs) || 0),
   // Le panneau signale qu'un contenu est à l'antenne → pas de mise en veille pendant ce temps.
   setProjecting: (on) => ipcRenderer.send('bsp:projecting', !!on),
+  // Remet la fenêtre Sous-titres au premier plan (même réduite dans la barre des tâches).
+  showSubtitleWindow: () => ipcRenderer.send('bsp:subtitle-window-show'),
   info: () => ipcRenderer.invoke('bsp:info')
 });
 

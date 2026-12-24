@@ -15,7 +15,10 @@
     // (id, type, Libellé, Texte) reste COMMUN à toutes les sorties. Chaque sortie garde sa
     // surcharge dans sub.outputs[outputId] = { ...ces champs... } ; fusion = contenu de base +
     // design de la surcharge.
-    const BSP_SUB_DESIGN_KEYS = ['style', 'position', 'fontFamily', 'fontSize', 'bold', 'italic', 'align', 'wrap', 'fmt', 'scale', 'pad', 'shadow', 'radius', 'anim', 'animMode', 'seg', 'colors', 'image', 'scene'];
+    const BSP_SUB_DESIGN_KEYS = ['style', 'position', 'fontFamily', 'fontSize', 'bold', 'italic', 'align', 'wrap', 'fmt', 'scale', 'pad', 'shadow', 'radius', 'anim', 'animMode', 'seg', 'colors', 'image', 'scene', 'preset', 'zones'];
+    // Communs à toutes les sorties : recopiés vers la base quand on édite un écran.
+    const BSP_SUB_COMMON_KEYS = ['label', 'value', 'type', 'extra', 'autoHideSec', 'presetColors', 'icon'];
+    const BSP_SUB_EASES = ['cine', 'inout', 'out', 'in', 'punch', 'reb', 'lin'];
 
     // ── 10 templates d'animation (Web Animations API) ──
     // Chaque template décrit l'état CACHÉ ; l'état MONTRÉ = {opacity:1, transform:none, ...}.
@@ -44,6 +47,8 @@
     let bspSubtitlePreviewOn = false; // aperçu (dans le pop-up) : true = entrée jouée/affichée
     let bspSubtitleLiveId = null; // sous-titre diffusé PARTOUT ('all')
     let bspSubtitleLiveByOutput = {}; // plays ISOLÉS : outputId ('obs'|'remote_N') -> subId
+    let bspSubtitleEditorRefit = null; // redessine l'aperçu de l'éditeur ouvert (fenêtre redimensionnée)
+    let bspSubtitleZone = 'n';         // zone choisie : n = texte, r = libellé, x = 3e ligne
     let bspSubtitleEditorLiveRefresh = null; // met à jour Live/▶ de l'éditeur ouvert sans le reconstruire
     let bspLocalFonts = []; // polices installées sur le PC (via queryLocalFonts, sur demande)
     let bspSubtitleDesignOutput = 'obs'; // sortie éditée dans le pop-up ('obs'=Live/base, sinon écran)
@@ -78,23 +83,35 @@
     // des polices proposées pour les sous-titres. Une famille installée s'utilise directement en
     // CSS `font-family:<nom>` (l'affichage doit avoir la police pour la rendre).
     async function bspLoadLocalFonts() {
-      if (typeof window === 'undefined' || typeof window.queryLocalFonts !== 'function') {
-        if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_fonts_pc_na', 'Polices du PC indisponibles ici (ouvrez l’app).'));
+      const own = (typeof window !== 'undefined') && ((window.bspSubWindow && window.bspSubWindow.win()) || window); // le clic doit venir de CETTE fenêtre
+      if (!own || typeof own.queryLocalFonts !== 'function') {
+        bspSubToast(bspSubtitleT('subtitle_fonts_pc_na', 'Polices du PC indisponibles ici (ouvrez l’app).'));
         return false;
       }
       try {
-        const fonts = await window.queryLocalFonts();
+        const fonts = await own.queryLocalFonts();
         const set = new Set(bspLocalFonts);
         (fonts || []).forEach((f) => { if (f && f.family) set.add(f.family); });
         bspLocalFonts = Array.from(set).sort((a, b) => String(a).localeCompare(String(b)));
-        if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_fonts_pc_ok', 'Polices du PC chargées') + ' (' + bspLocalFonts.length + ')');
+        bspSubToast(bspSubtitleT('subtitle_fonts_pc_ok', 'Polices du PC chargées') + ' (' + bspLocalFonts.length + ')');
         return true;
       } catch (e) {
-        if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_fonts_pc_fail', 'Chargement des polices du PC refusé'));
+        bspSubToast(bspSubtitleT('subtitle_fonts_pc_fail', 'Chargement des polices du PC refusé'));
         return false;
       }
     }
     if (typeof window !== 'undefined') window.bspLoadLocalFonts = bspLoadLocalFonts;
+
+    // Éléments de l'éditeur : ils vivent dans la page du panneau OU dans la fenêtre Sous-titres
+    // (subtitle-window.js, qui les y déplace) → toujours les chercher par ici.
+    function bspStEl(id) {
+      const w = (typeof window !== 'undefined') && window.bspSubWindow && window.bspSubWindow.doc();
+      return (w && w.getElementById(id)) || document.getElementById(id);
+    }
+    function bspSubToast(msg) {
+      if (typeof window !== 'undefined' && window.bspSubWindow && window.bspSubWindow.toast(msg)) return;
+      if (typeof showToast === 'function') showToast(msg);
+    }
 
     function bspSubtitleUid() { return 'sub_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
@@ -131,6 +148,36 @@
         type,
         label: (raw.label != null) ? String(raw.label) : bspSubtitleTypeLabel(type),
         value: (raw.value != null) ? String(raw.value) : '',
+        // 3e ligne (modèle « Trois bandeaux ») et sortie automatique : communes à toutes les sorties.
+        extra: (raw.extra != null) ? String(raw.extra) : '',
+        autoHideSec: bspSubNum(raw.autoHideSec, 0, 600, 0),
+        // MODÈLE ANIMÉ (subtitle-presets.js) : 0 = habillage classique, 1 à 16 = modèle. Réglable par
+        // sortie. Les couleurs du modèle sont COMMUNES (custom:false = couleurs d'origine).
+        preset: (function () { const q = (raw.preset && typeof raw.preset === 'object') ? raw.preset : {};
+          const ease = (v) => BSP_SUB_EASES.indexOf(v) !== -1 ? v : 'cine';
+          return { id: Math.round(bspSubNum(q.id, 0, 16, 0)), easeIn: ease(q.easeIn), easeOut: ease(q.easeOut),
+                   inMul: bspSubNum(q.inMul, 0.3, 3, 1), outMul: bspSubNum(q.outMul, 0.3, 3, 1) }; })(),
+        presetColors: (function () { const q = (raw.presetColors && typeof raw.presetColors === 'object') ? raw.presetColors : {};
+          const hex = (v, d) => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(v || '')) ? String(v) : d;
+          return { custom: !!q.custom, c1: hex(q.c1, '#f7c52b'), c2: hex(q.c2, '#ffffff'), t1: hex(q.t1, '#1c1c1c'), t2: hex(q.t2, '#ffffff') }; })(),
+        // Modèle animé : taille et mise en forme de CHAQUE zone (n = texte, r = libellé, x = 3e ligne),
+        // par sortie. s = taille du texte, w = largeur (0 = automatique), h = hauteur ajoutée,
+        // b = épaisseur (0 = celle du modèle), i = italique (null = modèle), c = casse, a = alignement.
+        zones: (function () { const z = (raw.zones && typeof raw.zones === 'object') ? raw.zones : {};
+          const one = (k) => { const q = (z[k] && typeof z[k] === 'object') ? z[k] : {};
+            return { s: bspSubNum(q.s, 0.5, 2, 1), w: Number(q.w) > 0 ? bspSubNum(q.w, 200, 1700, 0) : 0, h: bspSubNum(q.h, 0, 120, 0),
+                     b: [400, 700, 900].indexOf(Number(q.b)) !== -1 ? Number(q.b) : 0, i: typeof q.i === 'boolean' ? q.i : null,
+                     c: ['upper', 'lower'].indexOf(q.c) !== -1 ? q.c : '', a: ['left', 'center', 'right'].indexOf(q.a) !== -1 ? q.a : '' }; };
+          return { n: one('n'), r: one('r'), x: one('x') }; })(),
+        // Modèles 7, 8 et 13 : une ICÔNE du pack ou un LOGO de la banque d'images (au choix, commun à
+        // toutes les sorties). `color` vide = couleur du texte voisin ; jamais liée à la Forme 2.
+        icon: (function () { const had = raw.icon && typeof raw.icon === 'object', q = had ? raw.icon : {}, im = raw.image || {};
+          const old = !had && im.on && im.ref && raw.preset && raw.preset.id; // ancienne photo d'un modèle
+          const o = { mode: (q.mode === 'logo' || old) ? 'logo' : 'icon', key: /^[a-z]{2,20}$/.test(q.key || '') ? q.key : 'micro',
+                      size: bspSubNum(q.size, 0.5, 1.3, 1), color: /^#[0-9a-f]{6}$/i.test(q.color || '') ? q.color : '',
+                      ref: old ? String(im.ref) : (typeof q.ref === 'string' ? q.ref : ''), round: old ? true : !!q.round };
+          if (typeof q._src === 'string' && q._src) o._src = q._src;
+          return o; })(),
         style: BSP_SUBTITLE_STYLES.indexOf(raw.style) !== -1 ? raw.style : 'bar',
         position: BSP_SUBTITLE_POSITIONS.indexOf(raw.position) !== -1 ? raw.position : 'bot-left',
         // Typographie (échelle « canvas » 1920×1080 ; l'aperçu et l'affichage réel s'y calent).
@@ -243,6 +290,8 @@
             gradTo: String(sc.gradTo || '#00000000'),
             gradAngle: bspSubNum(sc.gradAngle, 0, 360, 180),
             ref: (typeof sc.ref === 'string' && sc.ref) ? sc.ref : '',
+            // Étendue : tout l'écran, ou un cadre autour du sous-titre seul.
+            extent: sc.extent === 'card' ? 'card' : 'screen',
             fit: ['cover', 'contain'].indexOf(sc.fit) !== -1 ? sc.fit : 'cover',
             opacity: bspSubNum(sc.opacity, 0, 100, 100),
             // Fondu du fond de scène (entrée/sortie), durées réglables dans les paramètres d'animation.
@@ -295,6 +344,7 @@
     function bspSubtitleStripBaked(s) {
       if (!s || typeof s !== 'object') return s;
       if (s.image) delete s.image._src;
+      if (s.icon) delete s.icon._src;
       if (s.scene) delete s.scene._src;
       if (s.outputs && typeof s.outputs === 'object') Object.keys(s.outputs).forEach((id) => {
         const o = s.outputs[id]; if (o && o.image) delete o.image._src; if (o && o.scene) delete o.scene._src;
@@ -315,6 +365,7 @@
       if (bspSubtitlesUndoTimer) clearTimeout(bspSubtitlesUndoTimer);
       bspSubtitlesUndoTimer = setTimeout(() => { bspSubtitlesUndoTimer = 0; if (typeof saveState === 'function') saveState(); }, 500);
       if (typeof saveToStorageDebounced === 'function') saveToStorageDebounced();
+      bspSubtitleLiveRefresh();
       // Setlist : fiches + espace sous-titre suivent les modifications (voir setlist-subtitles.js).
       if (typeof bspSetlistSubOnLibraryChange === 'function') bspSetlistSubOnLibraryChange();
     }
@@ -328,6 +379,7 @@
       (list || []).forEach((s) => {
         if (!s) return;
         if (s.image) add(s.image.ref);
+        if (s.icon) add(s.icon.ref);
         if (s.scene) add(s.scene.ref);
         if (s.outputs) Object.keys(s.outputs).forEach((oid) => { const ov = s.outputs[oid] || {}; if (ov.image) add(ov.image.ref); if (ov.scene) add(ov.scene.ref); });
       });
@@ -345,12 +397,12 @@
         a.href = url; a.download = 'EEAM-sous-titres_' + new Date().toISOString().slice(0, 10) + '.eeamsub';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 30000);
-        if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_preset_saved', 'Preset sous-titres exporté') + ' (' + subs.length + ')');
-      } catch (e) { if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_preset_err', 'Échec de l’export du preset')); }
+        bspSubToast(bspSubtitleT('subtitle_preset_saved', 'Preset sous-titres exporté') + ' (' + subs.length + ')');
+      } catch (e) { bspSubToast(bspSubtitleT('subtitle_preset_err', 'Échec de l’export du preset')); }
     }
     async function bspSubtitlesApplyPreset(data, mode) {
       // ENCODAGE DÉDIÉ : on n'accepte QU'un fichier sous-titres (.eeamsub) — refus d'un autre type.
-      if (!data || (data.kind && data.kind !== 'subtitle') || !Array.isArray(data.subtitles)) { if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_preset_bad', 'Fichier de preset invalide (attendu : .eeamsub)')); return; }
+      if (!data || (data.kind && data.kind !== 'subtitle') || !Array.isArray(data.subtitles)) { bspSubToast(bspSubtitleT('subtitle_preset_bad', 'Fichier de preset invalide (attendu : .eeamsub)')); return; }
       // Restaure les médias en GARDANT leur id (les refs bank:<id> résolvent alors).
       if (Array.isArray(data.media) && typeof bspMediaBank !== 'undefined') {
         for (const m of data.media) {
@@ -368,22 +420,23 @@
       bspSubtitlesPersist();
       bspRenderSubtitleLibrary();
       if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();
-      if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_preset_loaded', 'Preset chargé') + ' (' + incoming.length + ')');
+      bspSubToast(bspSubtitleT('subtitle_preset_loaded', 'Preset chargé') + ' (' + incoming.length + ')');
     }
     // `replace` optionnel (bouton dédié). Par défaut : AJOUT (non destructif).
     function bspSubtitlesImportPreset(replace) {
-      const inp = document.createElement('input');
+      const doc = (window.bspSubWindow && window.bspSubWindow.doc()) || document;
+      const inp = doc.createElement('input');
       inp.type = 'file'; inp.accept = '.eeamsub,application/json,.json'; inp.style.display = 'none';
       inp.onchange = () => {
         const file = inp.files && inp.files[0]; if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-          let data; try { data = JSON.parse(reader.result); } catch (_) { if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_preset_bad', 'Fichier de preset invalide')); return; }
+          let data; try { data = JSON.parse(reader.result); } catch (_) { bspSubToast(bspSubtitleT('subtitle_preset_bad', 'Fichier de preset invalide')); return; }
           bspSubtitlesApplyPreset(data, replace ? 'replace' : 'append');
         };
         reader.readAsText(file);
       };
-      document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 1500);
+      doc.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 1500);
     }
     if (typeof window !== 'undefined') {
       window.bspSubtitlesExportPreset = bspSubtitlesExportPreset;
@@ -402,6 +455,7 @@
     function bspSubtitleBakeSrc(m) {
       try { m = JSON.parse(JSON.stringify(m)); } catch (_) { m = Object.assign({}, m); }
       if (m.image && m.image.on && m.image.ref && typeof bspResolveMediaRef === 'function') m.image._src = bspResolveMediaRef(m.image.ref) || '';
+      if (m.icon && m.icon.mode === 'logo' && m.icon.ref && m.preset && m.preset.id && typeof bspResolveMediaRef === 'function') m.icon._src = bspResolveMediaRef(m.icon.ref) || '';
       if (m.scene && m.scene.type === 'image' && m.scene.ref && typeof bspResolveMediaRef === 'function') m.scene._src = bspResolveMediaRef(m.scene.ref) || '';
       return m;
     }
@@ -413,7 +467,7 @@
       const msg = { type: 'SUBTITLE', proto: 1, sender: 'control', ts: Date.now(), action: action };
       if (typeof nextSeq === 'function') msg.seq = nextSeq();
       if (target !== 'all') msg.target = target;
-      if (action === 'show' && sub) {
+      if ((action === 'show' || action === 'update') && sub) {
         if (target !== 'all') {
           // Play ISOLÉ : on envoie DIRECTEMENT la variante de cette sortie ('obs' = base).
           const m = bspSubtitleBakeSrc(bspSubtitleMergeForOutput(sub, target));
@@ -431,22 +485,56 @@
       }
       broadcastMessage(msg);
     }
+    // Toute modification d'un sous-titre À L'ANTENNE (modèle, couleurs, texte, emplacement, fond…)
+    // part vers les écrans sans avoir à le masquer puis le relancer. Message 'update' : l'écran le
+    // redessine sur place, et ne rejoue l'entrée que si le modèle a changé.
+    const bspSubtitleSentSig = {}; // cible → dernier état envoyé
+    let bspSubtitleLiveRefreshTimer = 0;
+    function bspSubtitleLiveRefresh() {
+      clearTimeout(bspSubtitleLiveRefreshTimer);
+      bspSubtitleLiveRefreshTimer = setTimeout(() => {
+        let sent = false;
+        bspSubtitleLiveEntries().forEach((e) => {
+          const sub = bspGetSubtitle(e.id), sig = sub && JSON.stringify(sub);
+          if (!sub || bspSubtitleSentSig[e.target] === sig) return;
+          bspSubtitleSentSig[e.target] = sig; sent = true;
+          bspSubtitleBroadcast('update', sub, e.target);
+        });
+        if (sent && typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();
+      }, 200);
+    }
+    // Sortie automatique : masque après N secondes, comptées à partir de la fin de l'entrée.
+    const bspSubtitleAutoTimers = {};
+    function bspSubtitleAutoHide(sub, target) {
+      clearTimeout(bspSubtitleAutoTimers[target]); delete bspSubtitleAutoTimers[target];
+      if (!sub || !sub.autoHideSec) return;
+      let inMs = (sub.anim && sub.anim.inMs) || 0;
+      if (sub.preset && sub.preset.id && window.bspLtx) { try { inMs = window.bspLtx.times(sub).inMs; } catch (_) {} }
+      bspSubtitleAutoTimers[target] = setTimeout(() => {
+        delete bspSubtitleAutoTimers[target];
+        const cur = target === 'all' ? bspSubtitleLiveId : bspSubtitleLiveByOutput[target];
+        if (cur === sub.id) bspSubtitleHideLive(target);
+      }, 300 + inMs + sub.autoHideSec * 1000);
+    }
     function bspSubtitleGoLive(id, target) {
       const sub = bspGetSubtitle(id || bspSubtitleSelectedId);
       if (!sub) return;
       target = target || 'all';
       if (target === 'all') bspSubtitleLiveId = sub.id; else bspSubtitleLiveByOutput[target] = sub.id;
+      bspSubtitleSentSig[target] = JSON.stringify(sub);
       bspSubtitleBroadcast('show', sub, target);
+      bspSubtitleAutoHide(sub, target);
       if (typeof bspSlidesOnSubtitle === 'function') bspSlidesOnSubtitle(target); // le sous-titre remplace la diapo
-      if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_broadcasting', 'Sous-titre diffusé') + (target !== 'all' ? ' — ' + bspSubtitleOutputName(target) : ''));
+      bspSubToast(bspSubtitleT('subtitle_broadcasting', 'Sous-titre diffusé') + (target !== 'all' ? ' — ' + bspSubtitleOutputName(target) : ''));
       bspSubtitleRefreshLiveUi();
       if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();
     }
     function bspSubtitleHideLive(target) {
       target = target || 'all';
       if (target === 'all') bspSubtitleLiveId = null; else delete bspSubtitleLiveByOutput[target];
+      bspSubtitleAutoHide(null, target);
       bspSubtitleBroadcast('hide', null, target);
-      if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_hidden', 'Sous-titre masqué'));
+      bspSubToast(bspSubtitleT('subtitle_hidden', 'Sous-titre masqué'));
       bspSubtitleRefreshLiveUi();
       if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();
     }
@@ -515,7 +603,7 @@
     // En haut de la colonne de gauche : UN bouton « Tout arrêter » (actif dès qu'un sous-titre est
     // à l'antenne, sur n'importe quelle sortie). L'arrêt d'UN sous-titre se fait sur sa ligne.
     function bspRenderSubtitleOnAir() {
-      const el = document.getElementById('subtitle-onair');
+      const el = bspStEl('subtitle-onair');
       if (!el) return;
       const n = bspSubtitleLiveEntries().length;
       el.innerHTML = '';
@@ -538,7 +626,7 @@
       if (typeof bspSetlistSubOnLiveChange === 'function') { try { bspSetlistSubOnLiveChange(); } catch (_) {} }
     }
     function bspSubtitleRenderListBadges() {
-      const listEl = document.getElementById('subtitle-lib-list');
+      const listEl = bspStEl('subtitle-lib-list');
       if (!listEl) return;
       const entries = bspSubtitleLiveEntries();
       listEl.querySelectorAll('.bsp-st-row').forEach((row) => {
@@ -632,6 +720,7 @@
       const name = (sub.value || sub.label || bspSubtitleTypeLabel(sub.type) || '').toString().slice(0, 60);
       const title = bspSubtitleT('subtitle_delete_title', 'Supprimer ce sous-titre ?');
       const msg = bspSubtitleT('subtitle_delete_confirm', 'Cette action est irréversible.') + (name ? ('\n\n« ' + name + ' »') : '');
+      if (window.bspSubWindow && window.bspSubWindow.confirm(title, msg, bspSubtitleT('common_delete', 'Supprimer'), () => bspDeleteSubtitleNow(id))) return;
       if (typeof showConfirm === 'function') {
         showConfirm(title, msg, (ok) => { if (ok) bspDeleteSubtitleNow(id); });
         // La modale de confirmation partage le z-index de la modale sous-titres : on la met AU-DESSUS.
@@ -833,7 +922,8 @@
       // Fond de scène : PLEIN CADRE — remplit tout le stage/overlay (pas seulement le canvas 16:9),
       // pour couvrir l'écran quelle que soit sa résolution/ratio. Placé DERRIÈRE le canvas.
       const sceneStyle = bspSubtitleSceneStyle(sub.scene);
-      if (sceneStyle) {
+      const onCard = !!(sub.scene && sub.scene.extent === 'card'); // fond limité au sous-titre
+      if (sceneStyle && !onCard) {
         const scene = document.createElement('div');
         scene.setAttribute('data-sub-scene', '');
         scene.style.cssText = `position:absolute;inset:0;z-index:0;${sceneStyle}`;
@@ -845,10 +935,21 @@
       const host = document.createElement('div');
       host.setAttribute('data-sub-card', '');
       host.style.cssText = `position:absolute;inset:0;display:flex;justify-content:${hx};align-items:${vy};padding:${EDGE}px;box-sizing:border-box`;
-      host.innerHTML = bspSubtitleCardHtml(sub);
+      const animated = (sub.preset && sub.preset.id && window.bspLtx) ? window.bspLtx.card(sub, (sceneStyle && onCard) ? [1600, 800] : [1700, 860]) : null;
+      if (animated) { host.style.padding = '110px'; host.appendChild(animated); }
+      else host.innerHTML = bspSubtitleCardHtml(sub);
       canvas.appendChild(host);
       stageEl.appendChild(canvas);
-      bspSubtitleFitCard(host, EDGE);
+      if (animated) animated._ltx.settle(); // mesurable seulement une fois posé dans la page
+      else bspSubtitleFitCard(host, EDGE);
+      const cardEl = host.firstElementChild;
+      if (sceneStyle && onCard && cardEl) {
+        const back = document.createElement('div');
+        back.setAttribute('data-sub-scene', '');
+        back.style.cssText = `position:absolute;inset:-36px -44px;z-index:-1;border-radius:14px;${sceneStyle}`;
+        cardEl.style.position = 'relative'; cardEl.style.isolation = 'isolate';
+        cardEl.insertBefore(back, cardEl.firstChild);
+      }
       const fit = () => { const w = stageEl.clientWidth || 1; canvas.style.transform = `scale(${w / 1920})`; };
       fit();
       requestAnimationFrame(fit);
@@ -872,8 +973,11 @@
     // ou 'segmented' (accent → libellé → texte, chacun sa propre anim/durée, EN SÉQUENCE ; ordre
     // inversé en sortie). Retourne la durée totale (ms) — utile pour enchaîner. Réutilisé par
     // l'aperçu ET (étape 2) par l'affichage réel.
-    function bspSubtitlePlaySequence(cardEl, sub, direction) {
+    // `maxMs` (facultatif) : durée maximale de la sortie d'un modèle animé (contenu en attente).
+    function bspSubtitlePlaySequence(cardEl, sub, direction, maxMs) {
       if (!cardEl) return 0;
+      const animatedMs = cardEl._ltx ? window.bspLtx.play(cardEl, direction === 'in' ? 1 : -1, maxMs) : null;
+      let sceneMs = 0;
       // Fond de scène plein cadre : fondu global (opacité → son opacité réglée), en parallèle
       // de l'animation de la carte, quel que soit le mode.
       const host = (cardEl.closest && cardEl.closest('[data-sub-card]')) || null;
@@ -886,9 +990,14 @@
         // Fondu du fond de scène : durées PROPRES (scene.fadeInMs / fadeOutMs), réglées dans les
         // paramètres d'animation — indépendantes de l'anim de la carte.
         const fadeMs = direction === 'in' ? (sc.fadeInMs != null ? sc.fadeInMs : 400) : (sc.fadeOutMs != null ? sc.fadeOutMs : 400);
+        sceneMs = Math.max(0, Number(fadeMs) || 0);
+        if (animatedMs != null && maxMs) sceneMs = Math.min(sceneMs, maxMs);
+        // Modèle animé : à la sortie, le fond s'en va EN DERNIER (il finit avec le texte).
+        const wait = (animatedMs != null && direction === 'out') ? Math.max(0, animatedMs - sceneMs) : 0;
         sceneEl.animate(direction === 'in' ? [{ opacity: 0 }, { opacity: op }] : [{ opacity: op }, { opacity: 0 }],
-          { duration: Math.max(0, Number(fadeMs) || 0), easing: BSP_SUB_EASE_OUT, fill: 'both' });
+          { duration: sceneMs, delay: wait, easing: animatedMs != null ? 'ease-in-out' : BSP_SUB_EASE_OUT, fill: 'both' });
       }
+      if (animatedMs != null) return Math.max(animatedMs, sceneMs);
       if (sub.animMode === 'segmented') {
         const seg = sub.seg || {};
         // Ordre d'apparition CHOISI (seg.order) ; à défaut, l'ordre par défaut. Inversé en sortie.
@@ -961,15 +1070,15 @@
 
     // ── Modal bibliothèque ──────────────────────────────────────────────────────────
     function bspOpenSubtitleModal() {
-      if (typeof openModal === 'function') openModal('subtitleModal');
+      if (!(window.bspSubWindow && window.bspSubWindow.open()) && typeof openModal === 'function') openModal('subtitleModal');
       if (!Array.isArray(bspSubtitles)) bspSubtitles = [];
       if ((!bspSubtitleSelectedId || !bspGetSubtitle(bspSubtitleSelectedId)) && bspSubtitles.length) bspSubtitleSelectedId = bspSubtitles[0].id;
       bspRenderSubtitleLibrary();
     }
 
     function bspRenderSubtitleLibrary() {
-      const listEl = document.getElementById('subtitle-lib-list');
-      const edEl = document.getElementById('subtitle-editor');
+      const listEl = bspStEl('subtitle-lib-list');
+      const edEl = bspStEl('subtitle-editor');
       if (!listEl || !edEl) return;
       bspRenderSubtitleOnAir();
       // Liste
@@ -1016,6 +1125,10 @@
       bspSubtitleRenderListBadges();
       // Éditeur
       const sub = bspGetSubtitle(bspSubtitleSelectedId);
+      // Chaque réglage reconstruit l'éditeur : on garde la position de défilement.
+      const scrolls = [edEl].concat(Array.from(edEl.querySelectorAll('.bsp-st-sets'))).map((n) => n.scrollTop);
+      const keep = edEl.dataset.subId === String(sub && sub.id);
+      edEl.dataset.subId = String((sub && sub.id) || '');
       edEl.innerHTML = '';
       if (!sub) {
         bspSubtitleEditorLiveRefresh = null;
@@ -1026,6 +1139,8 @@
         return;
       }
       edEl.appendChild(bspSubtitleEditorEl(sub));
+      if (typeof bspSubtitleEditorRefit === 'function') bspSubtitleEditorRefit(); // mesures justes une fois posé
+      if (keep) [edEl].concat(Array.from(edEl.querySelectorAll('.bsp-st-sets'))).forEach((n, i) => { n.scrollTop = scrolls[i] || 0; });
     }
 
     function bspSubtitleEditorEl(baseSub) {
@@ -1040,13 +1155,25 @@
       const isBaseOut = (editOut === 'obs');
       const sub = bspSubtitleGetWork(baseSub, editOut);
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'display:flex;flex-direction:column;gap:14px';
+      wrap.className = 'bsp-st-edwrap';
+      // Colonne principale (aperçu, boutons, modèles) + colonne des réglages. Côte à côte dans la
+      // fenêtre Sous-titres, l'une sous l'autre dans l'ancien pop-up.
+      const mainCol = document.createElement('div'); mainCol.className = 'bsp-st-main';
+      const setsCol = document.createElement('div'); setsCol.className = 'bsp-st-sets';
+      wrap.appendChild(mainCol); wrap.appendChild(setsCol);
 
       // Aperçu (canvas 1920×1080 mis à l'échelle pour tenir)
       const stage = document.createElement('div');
       stage.className = 'bsp-st-stage';
-      const previewInner = () => bspSubtitleRenderStage(stage, sub);
-      wrap.appendChild(stage);
+      const stageWrap = document.createElement('div'); stageWrap.className = 'bsp-st-stagewrap';
+      stageWrap.appendChild(stage); mainCol.appendChild(stageWrap);
+      let zbox = null; // cadre à poignées de la zone choisie (modèles animés)
+      const previewInner = () => { bspSubtitleRenderStage(stage, sub); if (zbox) zbox.place(); };
+      bspSubtitleEditorRefit = () => {
+        previewInner();
+        const gal = mainCol.querySelector('.bsp-st-models'), v = gal && gal.querySelector('.vw'); // vignettes à la largeur des cartes
+        if (v && v.clientWidth) gal.style.setProperty('--tv', v.clientWidth / 1040);
+      };
       previewInner();
       // Barre d'actions : Aperçu (violet) + Live (vert/rouge) + Routage (sélecteur de sortie).
       const playBar = document.createElement('div');
@@ -1054,7 +1181,7 @@
       const previewBtn = document.createElement('button');
       previewBtn.type = 'button';
       bspStyleSubtitlePreviewBtn(previewBtn);
-      previewBtn.onclick = () => bspSubtitlePreviewToggle(stage, sub, previewBtn);
+      previewBtn.onclick = () => { bspSubtitlePreviewToggle(stage, sub, previewBtn); if (zbox) zbox.hide(bspSubtitlePreviewOn); };
       playBar.appendChild(previewBtn);
       const liveBtn = document.createElement('button');
       liveBtn.type = 'button';
@@ -1106,7 +1233,7 @@
       };
       bspSubtitleEditorLiveRefresh(true); // 1er rendu : pas encore attaché au DOM
       playBar.appendChild(outWrap);
-      wrap.appendChild(playBar);
+      mainCol.appendChild(playBar);
 
       // Sections rangées proprement (une carte titrée par groupe de réglages).
       const sectionGrids = {};
@@ -1120,15 +1247,17 @@
         const g = document.createElement('div');
         g.className = 'bsp-st-grid';
         card.appendChild(h); card.appendChild(g);
-        wrap.appendChild(card);
+        setsCol.appendChild(card);
         sectionGrids[key] = g;
         return g;
       };
       const secContent = makeSection('content', bspSubtitleT('subtitle_sec_content', 'Contenu'));
       const secType = makeSection('type', bspSubtitleT('subtitle_sec_type', 'Police & texte'));
+      const secIcon = makeSection('icon', bspSubtitleT('subtitle_sec_icon', 'Icône ou logo'));
+      const secModel = makeSection('model', bspSubtitleT('subtitle_sec_model_opts', 'Couleurs et animation du modèle'));
       const secLayout = makeSection('layout', bspSubtitleT('subtitle_sec_layout', 'Position & espacement'));
       const secImage = makeSection('image', bspSubtitleT('subtitle_sec_image', 'Image (photo)'));
-      const secScene = makeSection('scene', bspSubtitleT('subtitle_sec_scene', 'Fond de scène (plein cadre)'));
+      const secScene = makeSection('scene', bspSubtitleT('subtitle_sec_scene', 'Arrière-plan'));
       const secShadow = makeSection('shadow', bspSubtitleT('subtitle_sec_shadow', 'Ombre portée'));
       const secAnim = makeSection('anim', bspSubtitleT('subtitle_sec_anim', 'Animation'));
       const secColors = makeSection('colors', bspSubtitleT('subtitle_sec_colors', 'Couleurs'));
@@ -1315,7 +1444,7 @@
       const commit = (rerenderList) => {
         if (!isBaseOut) {
           // Contenu COMMUN → base ; design → surcharge de la sortie éditée.
-          baseSub.label = sub.label; baseSub.value = sub.value; baseSub.type = sub.type;
+          BSP_SUB_COMMON_KEYS.forEach((k) => { baseSub[k] = (sub[k] && typeof sub[k] === 'object') ? Object.assign({}, sub[k]) : sub[k]; });
           if (!baseSub.outputs || typeof baseSub.outputs !== 'object') baseSub.outputs = {};
           const ov = {};
           BSP_SUB_DESIGN_KEYS.forEach((k) => { try { ov[k] = JSON.parse(JSON.stringify(sub[k])); } catch (_) { ov[k] = sub[k]; } });
@@ -1332,6 +1461,16 @@
       ), true));
       grid.appendChild(field(bspSubtitleT('subtitle_field_label', 'Libellé'), textInput(sub.label, bspSubtitleTypeLabel(sub.type), (v) => { sub.label = v; commit(false); })));
       grid.appendChild(field(bspSubtitleT('subtitle_field_value', 'Texte'), textarea(sub.value, bspSubtitleT('subtitle_value_ph', 'Texte…'), (v) => { sub.value = v; commit(false); }), true));
+
+      const ps = sub.preset, ltx = window.bspLtx, isLt = !!(ps.id && ltx);
+      if (isLt && ps.id === 1) grid.appendChild(field(bspSubtitleT('subtitle_field_extra', 'Troisième ligne'), textInput(sub.extra, bspSubtitleT('subtitle_field_extra_ph', 'Culte du dimanche…'), (v) => { sub.extra = v; commit(false); }), true));
+      grid.appendChild(field(bspSubtitleT('subtitle_autohide', 'Sortie automatique'), selectCtl(
+        [['0', bspSubtitleT('subtitle_autohide_no', 'Non, au clic')]].concat([3, 5, 10, 15, 30].map((n) => [String(n), bspSubtitleT('subtitle_autohide_after', 'Après') + ' ' + n + ' s'])),
+        String(sub.autoHideSec || 0), (v) => { sub.autoHideSec = Number(v); commit(false); })));
+
+      // ── MODÈLE ANIMÉ : galerie (survol = l'animation se joue), couleurs, courbes, durées ──
+      if (ltx) bspSubtitleModelSection(secModel, sub, { field, selectCtl, colorCtl, numRow, commit, stage, mainCol, applyAll: () => bspSubtitleApplyDesignToAll(baseSub, sub) });
+      else secModel.parentElement.style.display = 'none';
 
       // Police : famille (+ bouton « PC » pour récupérer les polices installées), gras/italique…
       grid = secType;
@@ -1371,6 +1510,14 @@
         ])));
         return blk;
       };
+      if (isLt) {
+        zbox = bspSubtitleZoneBox(stageWrap, stage, sub, commit);
+        bspSubtitleZoneControls(grid, sub, { field, toggleBtns, numRow, commit, zbox, applyAll: () => bspSubtitleApplyDesignToAll(baseSub, sub) });
+        zbox.place();
+      }
+      if (isLt && ltx.list[ps.id - 1].icon) bspSubtitleIconSection(secIcon, sub, { field, seg, toggleBtns, colorCtl, numRow, commit, mediaPickerEl });
+      else secIcon.parentElement.style.display = 'none';
+      if (!isLt) {
       grid.appendChild(fmtBlock('label', bspSubtitleT('subtitle_fmt_label', 'Libellé')));
       grid.appendChild(fmtBlock('value', bspSubtitleT('subtitle_fmt_value', 'Texte')));
       grid.appendChild(field(bspSubtitleT('subtitle_field_wrap', 'Retour à la ligne'), toggleBtns([
@@ -1382,16 +1529,19 @@
         [['bar', bspSubtitleT('subtitle_style_bar', 'Barre')], ['box', bspSubtitleT('subtitle_style_box', 'Boîte')], ['underline', bspSubtitleT('subtitle_style_underline', 'Souligné')], ['plain', bspSubtitleT('subtitle_style_plain', 'Simple')]],
         sub.style, (v) => { sub.style = v; bspRenderSubtitleLibrary(); commit(false); }
       ), true));
+      } // fin habillage classique
 
       // Position 3×3
       grid = secLayout;
       const posGrid = document.createElement('div');
       posGrid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:120px';
+      const posNames = { 'top-left': 'En haut à gauche', 'top-center': 'En haut au centre', 'top-right': 'En haut à droite', 'mid-left': 'Au milieu à gauche', 'mid-center': 'Centre', 'mid-right': 'Au milieu à droite', 'bot-left': 'En bas à gauche', 'bot-center': 'En bas au centre', 'bot-right': 'En bas à droite' };
+      Object.keys(posNames).forEach((k) => { posNames[k] = bspSubtitleT('subtitle_pos_' + k.replace('-', '_'), posNames[k]); });
       BSP_SUBTITLE_POSITIONS.forEach((p) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.style.cssText = 'height:26px;border-radius:5px;border:1px solid var(--border);cursor:pointer;' + (p === sub.position ? 'background:var(--accent)' : 'background:#0a0d14');
-        b.title = p;
+        b.title = posNames[p] || p; b.setAttribute('aria-label', b.title);
         b.onclick = () => { sub.position = p; bspRenderSubtitleLibrary(); commit(false); };
         posGrid.appendChild(b);
       });
@@ -1399,6 +1549,7 @@
 
       // Taille globale + padding interne (pour ne pas coller aux bords)
       grid.appendChild(field(bspSubtitleT('subtitle_field_scale', 'Taille globale'), numRow(Math.round((sub.scale || 1) * 100), 30, 300, 5, '%', (n) => { sub.scale = n / 100; commit(false); }), true));
+      if (!isLt) {
       const padWrap = document.createElement('div');
       padWrap.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px';
       [['top', bspSubtitleT('subtitle_pad_top', 'Haut')], ['right', bspSubtitleT('subtitle_pad_right', 'Droite')], ['bottom', bspSubtitleT('subtitle_pad_bottom', 'Bas')], ['left', bspSubtitleT('subtitle_pad_left', 'Gauche')]].forEach(([k, lbl]) => {
@@ -1429,6 +1580,8 @@
         });
         grid.appendChild(field(bspSubtitleT('subtitle_radius_each', 'Rayon par coin'), rWrap, true));
       }
+
+      } // fin habillage classique
 
       // Ombre portée (drop shadow)
       grid = secShadow;
@@ -1612,6 +1765,7 @@
         picker.appendChild(pickerBar);
         grid.appendChild(picker);
         // Position (au-dessus / gauche / droite) + taille + fond (transparent possible)
+        if (!isLt) {
         grid.appendChild(field(bspSubtitleT('subtitle_image_position', 'Position photo'), toggleBtns([
           [bspSubtitleT('subtitle_image_pos_above', 'Au-dessus'), sub.image.position === 'above', () => { sub.image.position = 'above'; bspRenderSubtitleLibrary(); commit(false); }],
           [bspSubtitleT('subtitle_image_pos_left', 'Gauche'), sub.image.position === 'left', () => { sub.image.position = 'left'; bspRenderSubtitleLibrary(); commit(false); }],
@@ -1627,6 +1781,7 @@
         clearBg.onclick = () => { sub.image.bg = ''; bspRenderSubtitleLibrary(); commit(false); };
         bgBox.appendChild(clearBg);
         grid.appendChild(field(bspSubtitleT('subtitle_image_bg', 'Fond derrière la photo'), bgBox));
+        }
       }
 
       // ── Fond de scène plein cadre : couleur unie / dégradé / image, + opacité (transparence) ──
@@ -1637,6 +1792,12 @@
         ['gradient', bspSubtitleT('subtitle_scene_gradient', 'Dégradé')],
         ['image', bspSubtitleT('subtitle_scene_image', 'Image')]
       ], sub.scene.type, (v) => { sub.scene.type = v; bspRenderSubtitleLibrary(); commit(false); }), true));
+      if (sub.scene.type !== 'none') {
+        grid.appendChild(field(bspSubtitleT('subtitle_scene_extent', 'Étendue'), seg([
+          ['screen', bspSubtitleT('subtitle_scene_extent_screen', "Tout l'écran")],
+          ['card', bspSubtitleT('subtitle_scene_extent_card', 'Sous-titre seul')]
+        ], sub.scene.extent, (v) => { sub.scene.extent = v; bspRenderSubtitleLibrary(); commit(false); }), true));
+      }
       if (sub.scene.type === 'solid') {
         grid.appendChild(field(bspSubtitleT('subtitle_scene_color', 'Couleur (hex + alpha)'), colorCtl(sub.scene.color, true, (v) => { sub.scene.color = v; commit(false); }), true));
       } else if (sub.scene.type === 'gradient') {
@@ -1656,15 +1817,267 @@
         grid.appendChild(field(bspSubtitleT('subtitle_scene_opacity', 'Opacité (transparence)'), numRow(sub.scene.opacity, 0, 100, 1, '%', (n) => { sub.scene.opacity = n; commit(false); }), true));
       }
 
+      // Modèle animé : les réglages de l'habillage classique ne s'appliquent pas → masqués.
+      if (isLt) {
+        [secShadow, secColors, secAnim, secImage].forEach((g) => { g.parentElement.style.display = 'none'; });
+      }
+
+      if (!isLt) secModel.parentElement.style.display = 'none';
+
       // Supprimer (pleine largeur, sous les sections)
       const del = document.createElement('button');
       del.type = 'button'; del.className = 'bsp-st-btn';
       del.style.cssText = 'align-self:start;background:rgba(255,59,48,.12);color:#ff8a8a;border-color:rgba(255,59,48,.35)';
       del.textContent = '🗑  ' + bspSubtitleT('subtitle_delete', 'Supprimer ce sous-titre');
       del.onclick = () => bspDeleteSubtitle(sub.id);
-      wrap.appendChild(del);
+      setsCol.appendChild(del);
 
       return wrap;
+    }
+
+    function bspSubtitleApplyDesignToAll(baseSub, sub) {
+      const design = bspSubtitleDesignClone(sub);
+      BSP_SUB_DESIGN_KEYS.forEach((k) => { baseSub[k] = design[k]; });
+      baseSub.outputs = {};
+      bspSubtitleWork = null; bspSubtitlesPersist(); bspRenderSubtitleLibrary();
+      bspSubToast(bspSubtitleT('subtitle_apply_all_done', 'Réglages appliqués à tous les écrans'));
+    }
+    const bspSubtitleZoneName = (k) => k === 'r' ? bspSubtitleT('subtitle_fmt_label', 'Libellé') : k === 'x' ? bspSubtitleT('subtitle_field_extra', 'Troisième ligne') : bspSubtitleT('subtitle_fmt_value', 'Texte');
+    // Zones réellement affichées par le modèle (ordre : libellé, texte, 3e ligne).
+    function bspSubtitleZoneList(sub) {
+      const z = window.bspLtx.zonesOf(sub);
+      return ['r', 'n', 'x'].filter((k) => z.indexOf(k) !== -1);
+    }
+
+    // Cadre à poignées sur l'aperçu : largeur et hauteur de la zone (bleu), taille du texte (jaune).
+    // Un clic sur un texte de l'aperçu choisit sa zone.
+    function bspSubtitleZoneBox(wrapEl, stage, sub, commit) {
+      const box = document.createElement('div'); box.className = 'bsp-st-zbox'; box.hidden = true;
+      const right = /right$/.test(sub.position), mid = /center$/.test(sub.position);
+      box.classList.toggle('is-right', right);
+      const zone = () => sub.zones[bspSubtitleZone];
+      const parts = () => Array.from(stage.querySelectorAll(`[data-z="${bspSubtitleZone}"]`));
+      const card = () => { const c = bspSubtitleCardEl(stage); return c && c._ltx ? c._ltx : null; };
+      let hidden = false;
+      const api = {
+        place() {
+          if (bspSubtitleZoneList(sub).indexOf(bspSubtitleZone) === -1) bspSubtitleZone = 'n';
+          const L = hidden ? [] : parts(), o = card();
+          box.hidden = !L.length || !o || o.dir < 0;
+          if (box.hidden) return;
+          const b = wrapEl.getBoundingClientRect(), R = L.map((e) => e.getBoundingClientRect());
+          const l = Math.min(...R.map((r) => r.left)), t = Math.min(...R.map((r) => r.top)), r = Math.max(...R.map((x) => x.right)), d = Math.max(...R.map((x) => x.bottom));
+          if (r - l < 2) { box.hidden = true; return; }
+          const q = (b.width / (wrapEl.offsetWidth || 1)) || 1; // pop-up en cours d'ouverture : il est encore réduit
+          box.style.left = ((l - b.left) / q - 4) + 'px'; box.style.top = ((t - b.top) / q - 4) + 'px';
+          box.style.width = ((r - l) / q + 8) + 'px'; box.style.height = ((d - t) / q + 8) + 'px';
+        },
+        hide(on) { hidden = !!on; api.place(); },
+        info() { const o = card(); return o ? { lines: o.lines, shrink: o.shrink, capped: o.capped } : null; },
+        onDrag: null
+      };
+      [['w', bspSubtitleT('subtitle_zone_width', 'Largeur')], ['h', bspSubtitleT('subtitle_zone_height', 'Hauteur')], ['s', bspSubtitleT('subtitle_zone_size', 'Taille du texte')]].forEach(([k, name]) => {
+        const g = document.createElement('i'); g.className = 'h-' + k; g.title = name; box.appendChild(g);
+        g.addEventListener('pointerdown', (e) => {
+          const el = parts()[0], o = card(); if (!el || !o) return;
+          e.preventDefault(); e.stopPropagation();
+          try { g.setPointerCapture(e.pointerId); } catch (_) {}
+          const doc = g.ownerDocument; // toute la fenêtre : le curseur quitte vite la poignée
+          const z = zone(), x0 = e.clientX, y0 = e.clientY, w0 = el.offsetWidth, h0 = z.h, s0 = z.s, bh = box.offsetHeight || 1;
+          const px = (stage.clientWidth / 1920) * (o.z || 1) * (sub.preset.id === 1 ? 0.86 : 1) || 1;
+          const move = (v) => {
+            const dx = (v.clientX - x0) * (right ? -1 : 1) * (mid ? 2 : 1), dy = y0 - v.clientY;
+            if (k === 'w') z.w = Math.round(Math.max(200, Math.min(1700, w0 + dx / px)));
+            else if (k === 'h') z.h = Math.round(Math.max(0, Math.min(120, h0 + dy / px / 2)));
+            else z.s = Math.round(Math.max(0.5, Math.min(2, s0 * (1 + dy / bh))) * 100) / 100;
+            commit(false); if (api.onDrag) api.onDrag();
+          };
+          const evs = [['pointermove', (v) => { if (v.buttons) move(v); else end(); }], ['pointerup', () => end()], ['pointercancel', () => end()]];
+          const end = () => evs.forEach(([n, fn]) => doc.removeEventListener(n, fn));
+          evs.forEach(([n, fn]) => doc.addEventListener(n, fn));
+        });
+      });
+      stage.addEventListener('click', (e) => {
+        const hit = bspSubtitleZoneList(sub).find((k) => Array.from(stage.querySelectorAll(`[data-z="${k}"]`)).some((el) => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }));
+        if (hit && hit !== bspSubtitleZone) { bspSubtitleZone = hit; bspRenderSubtitleLibrary(); }
+      });
+      wrapEl.appendChild(box);
+      return api;
+    }
+
+    // « Police & texte » d'un modèle animé : mise en forme et taille de la zone choisie.
+    function bspSubtitleZoneControls(grid, sub, ui) {
+      const TR = bspSubtitleT, list = bspSubtitleZoneList(sub);
+      if (list.indexOf(bspSubtitleZone) === -1) bspSubtitleZone = 'n';
+      const z = sub.zones[bspSubtitleZone], f = window.bspLtx.fmtOf(sub, bspSubtitleZone);
+      const redo = () => { bspRenderSubtitleLibrary(); ui.commit(false); };
+      const set = (k, v) => () => { z[k] = v; redo(); };
+      grid.appendChild(ui.field(TR('subtitle_zone', 'Zone à régler'), ui.toggleBtns(list.map((k) => [bspSubtitleZoneName(k), k === bspSubtitleZone, () => { bspSubtitleZone = k; bspRenderSubtitleLibrary(); }])), true));
+      grid.appendChild(ui.field(TR('subtitle_zone_weight', 'Épaisseur'), ui.toggleBtns([[400, TR('subtitle_weight_normal', 'Normal')], [700, TR('subtitle_bold', 'Gras')], [900, TR('subtitle_weight_black', 'Très gras')]].map(([w, n]) => [n, f.weight === w, set('b', w)])), true));
+      grid.appendChild(ui.field(TR('subtitle_field_style', 'Style'), ui.toggleBtns([
+        [TR('subtitle_italic', 'Italique'), f.italic, set('i', !f.italic)],
+        ['AA', z.c === 'upper', set('c', z.c === 'upper' ? '' : 'upper'), TR('subtitle_case_upper', 'Majuscules')],
+        ['aa', z.c === 'lower', set('c', z.c === 'lower' ? '' : 'lower'), TR('subtitle_case_lower', 'Minuscules')]
+      ])));
+      grid.appendChild(ui.field(TR('subtitle_field_align', 'Alignement'), ui.toggleBtns([['left', '⇤', TR('subtitle_align_left', 'Gauche')], ['center', '↔', TR('subtitle_align_center', 'Centre')], ['right', '⇥', TR('subtitle_align_right', 'Droite')]].map(([a, s, n]) => [s, z.a === a, set('a', z.a === a ? '' : a), n]))));
+      const note = document.createElement('div'); note.className = 'bsp-st-note';
+      const say = () => {
+        const i = ui.zbox.info(), q = [];
+        if (i && i.shrink < 0.99) q.push(TR('subtitle_zone_shrunk', 'Texte réduit pour tenir sur 3 lignes au maximum :') + ' ' + Math.round(i.shrink * 100) + ' %.');
+        if (i && i.capped) q.push(TR('subtitle_zone_capped', "Ensemble réduit pour rester dans l'écran."));
+        note.textContent = q.join(' ') || TR('subtitle_zone_hint', "La touche Entrée coupe la ligne. Sur l'aperçu, cliquez un texte puis tirez ses poignées.");
+      };
+      const row = (label, val, lo, hi, step, unit, fn, show) => {
+        const c = ui.numRow(val, lo, hi, step, unit, (n) => { fn(n); ui.commit(false); sync(); });
+        grid.appendChild(ui.field(label, c, true));
+        return { r: c.querySelector('input'), o: c.querySelector('.bsp-st-numval'), show };
+      };
+      const rows = {};
+      const sync = () => {
+        rows.s.r.value = Math.round(z.s * 100); rows.s.o.textContent = Math.round(z.s * 100) + ' %';
+        rows.w.r.value = z.w || 1000; rows.w.o.textContent = z.w ? z.w + ' px' : 'Auto'; auto.hidden = !z.w;
+        rows.h.r.value = z.h; rows.h.o.textContent = '+ ' + z.h + ' px';
+        say();
+      };
+      const auto = document.createElement('button'); auto.type = 'button'; auto.className = 'bsp-st-btn'; auto.style.cssText = 'grid-column:1/-1;justify-self:start';
+      auto.textContent = TR('subtitle_zone_auto', 'Largeur automatique'); auto.onclick = () => { z.w = 0; ui.commit(false); sync(); };
+      rows.s = row(TR('subtitle_zone_size', 'Taille du texte'), 100, 50, 200, 5, ' %', (n) => { z.s = n / 100; });
+      rows.w = row(TR('subtitle_zone_w_long', 'Largeur de la zone (décide du retour à la ligne)'), 1000, 200, 1700, 10, ' px', (n) => { z.w = n; });
+      grid.appendChild(auto);
+      rows.h = row(TR('subtitle_zone_h_long', 'Hauteur de la zone'), 0, 0, 120, 2, ' px', (n) => { z.h = n; });
+      grid.appendChild(note);
+      sync(); ui.zbox.onDrag = sync;
+      const bar = document.createElement('div'); bar.className = 'bsp-st-actions'; bar.style.gridColumn = '1/-1';
+      const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'bsp-st-btn'; reset.textContent = '↺ ' + TR('subtitle_zone_reset', "Réglages d'origine");
+      reset.onclick = () => { Object.keys(sub.zones).forEach((k) => { sub.zones[k] = { s: 1, w: 0, h: 0, b: 0, i: null, c: '', a: '' }; }); redo(); };
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'bsp-st-btn'; all.textContent = TR('subtitle_apply_all', 'Appliquer ces réglages à tous les écrans'); all.onclick = ui.applyAll;
+      bar.appendChild(reset); bar.appendChild(all); grid.appendChild(bar);
+    }
+
+    // Modèles 7, 8 et 13 : icône du pack OU logo de la banque d'images, couleur et taille à part.
+    function bspSubtitleIconSection(grid, sub, ui) {
+      const TR = bspSubtitleT, ic = sub.icon, ltx = window.bspLtx;
+      const redo = () => { bspRenderSubtitleLibrary(); ui.commit(false); };
+      grid.appendChild(ui.field(TR('subtitle_icon_mode', 'Afficher'), ui.seg([['icon', TR('subtitle_icon_mode_icon', 'Une icône')], ['logo', TR('subtitle_icon_mode_logo', 'Mon logo')]], ic.mode, (v) => { ic.mode = v; redo(); }), true));
+      if (ic.mode === 'logo') {
+        const pick = ui.mediaPickerEl(ic.ref);
+        pick._onPick = (ref) => { ic.ref = ref; redo(); };
+        grid.appendChild(pick);
+        if (!ic.ref) { const n = document.createElement('div'); n.className = 'bsp-st-note'; n.textContent = TR('subtitle_logo_none', "Choisissez une image : en attendant, l'icône reste affichée."); grid.appendChild(n); }
+        grid.appendChild(ui.field(TR('subtitle_logo_shape', 'Forme du logo'), ui.toggleBtns([[TR('subtitle_logo_full', 'Entier'), !ic.round, () => { ic.round = false; redo(); }], [TR('subtitle_logo_round', 'Rond (photo)'), !!ic.round, () => { ic.round = true; redo(); }]]), true));
+      } else {
+        const pack = document.createElement('div'); pack.className = 'bsp-st-icons';
+        Object.keys(ltx.icons).forEach((g, i) => {
+          const h = document.createElement('div'); h.className = 'gh'; h.textContent = TR('subtitle_icon_group_' + (i + 1), g); pack.appendChild(h);
+          Object.keys(ltx.icons[g]).forEach((k) => {
+            const b = document.createElement('button'); b.type = 'button'; b.dataset.icon = k;
+            b.className = 'ib' + (k === ic.key ? ' is-active' : ''); b.setAttribute('aria-pressed', k === ic.key ? 'true' : 'false');
+            b.title = TR('subtitle_icon_' + k, ltx.icons[g][k][0]); b.setAttribute('aria-label', b.title);
+            b.innerHTML = ltx.iconSvg(k); b.onclick = () => { ic.key = k; redo(); };
+            pack.appendChild(b);
+          });
+        });
+        grid.appendChild(pack);
+      }
+      if (ic.mode !== 'logo' || !ic.ref) {
+        const warn = document.createElement('div'); warn.className = 'bsp-st-note is-warn';
+        const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16) / 255).map((x) => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+        const check = () => { // seul le modèle 13 pose l'icône sur la Forme 1
+          const a = lum(ltx.iconColorOf(sub)), b = lum(ltx.colorsOf(sub).c1), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          warn.textContent = (sub.preset.id === 13 && r < 1.8) ? TR('subtitle_icon_low', 'L’icône se voit mal sur la Forme 1 : prenez une couleur plus contrastée.') : '';
+          warn.hidden = !warn.textContent;
+        };
+        grid.appendChild(ui.field(TR('subtitle_icon_color', "Couleur de l'icône (à part des Formes)"), ui.colorCtl(ltx.iconColorOf(sub), false, (v) => { ic.color = v; check(); ui.commit(false); }), true));
+        if (ic.color) { const b = document.createElement('button'); b.type = 'button'; b.className = 'bsp-st-btn'; b.style.cssText = 'grid-column:1/-1;justify-self:start'; b.textContent = TR('subtitle_icon_color_auto', "Couleur d'origine"); b.onclick = () => { ic.color = ''; redo(); }; grid.appendChild(b); }
+        check(); grid.appendChild(warn);
+      }
+      grid.appendChild(ui.field(ic.mode === 'logo' ? TR('subtitle_logo_size', 'Taille du logo') : TR('subtitle_icon_size', "Taille de l'icône"), ui.numRow(Math.round(ic.size * 100), 50, 130, 5, ' %', (n) => { ic.size = n / 100; ui.commit(false); }), true));
+    }
+
+    // Section « Modèle animé » de l'éditeur. La galerie montre les 16 modèles avec les vrais textes.
+    const BSP_SUB_PALETTES = [['#d4a017', '#ffffff', '#1b1b1b', '#ffffff'], ['#1f6feb', '#ffffff', '#ffffff', '#ffffff'], ['#c62839', '#ffffff', '#ffffff', '#ffffff'], ['#0f8a5f', '#f4e7b0', '#ffffff', '#ffffff'], ['#ffffff', '#e0a526', '#1b1b1b', '#ffffff'], ['#e9632b', '#23314f', '#ffffff', '#ffffff']];
+    let bspSubtitleGalleryScroll = 0;
+    function bspSubtitleModelSection(grid, sub, ui) {
+      const ltx = window.bspLtx, ps = sub.preset, TR = bspSubtitleT;
+      const redo = () => { bspRenderSubtitleLibrary(); ui.commit(false); };
+      const note = document.createElement('div');
+      note.className = 'bsp-st-note bsp-st-gnote';
+      note.textContent = TR('subtitle_model_hint', "Le modèle, l'emplacement, la taille et l'arrière-plan se règlent pour l'écran choisi dans « Sortie ». Textes et couleurs sont communs à tous les écrans.");
+      ui.mainCol.appendChild(note);
+      const gal = document.createElement('div');
+      gal.className = 'bsp-st-models';
+      const mini = (id) => bspNormalizeSubtitle(Object.assign(JSON.parse(JSON.stringify(sub)), { preset: Object.assign({}, ps, { id: id }), scale: 1, position: 'bot-left', scene: { type: 'none' }, outputs: {} }));
+      [{ id: 0, name: TR('subtitle_model_classic', 'Classique') }].concat(ltx.list).forEach((m) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'bsp-st-model' + (m.id === ps.id ? ' is-active' : '');
+        b.setAttribute('aria-pressed', m.id === ps.id ? 'true' : 'false');
+        b.dataset.model = String(m.id);
+        const box = document.createElement('span'); box.className = 'vw';
+        const cap = document.createElement('span'); cap.className = 'nm'; cap.textContent = (m.id ? m.id + '. ' : '') + TR('subtitle_model_' + m.id, m.name);
+        b.appendChild(box); b.appendChild(cap); gal.appendChild(b);
+        const ms = mini(m.id);
+        const host = document.createElement('span'); host.className = 'cv';
+        if (m.id) host.appendChild(ltx.card(ms, [940, 420])); else host.innerHTML = bspSubtitleCardHtml(ms);
+        box.appendChild(host);
+        if (m.id) {
+          const card = host.firstElementChild; let tm = 0;
+          b.onmouseenter = () => { clearTimeout(tm); ltx.play(card, 1); tm = setTimeout(() => { const out = ltx.play(card, -1); tm = setTimeout(() => ltx.play(card, 1), out + 150); }, ltx.times(ms).inMs + 900); };
+          b.onmouseleave = () => { clearTimeout(tm); card._ltx.settle(); };
+        }
+        b.onclick = () => {
+          bspSubtitleGalleryScroll = gal.scrollTop; ps.id = m.id; redo();
+          // Montre tout de suite l'animation choisie dans le grand aperçu.
+          const st = (bspStEl('subtitle-editor') || document).querySelector('.bsp-st-stage'), c = st && bspSubtitleCardEl(st);
+          if (m.id && c && c._ltx) ltx.play(c, 1);
+        };
+      });
+      gal.addEventListener('scroll', () => { bspSubtitleGalleryScroll = gal.scrollTop; });
+      ui.mainCol.appendChild(gal);
+      setTimeout(() => { gal.scrollTop = bspSubtitleGalleryScroll; }, 0);
+      if (!ps.id) return;
+
+      // Couleurs (communes à tous les écrans)
+      const cur = ltx.colorsOf(sub);
+      const pals = document.createElement('div'); pals.className = 'bsp-st-pals';
+      const orig = document.createElement('button'); orig.type = 'button'; orig.className = 'bsp-st-segbtn' + (sub.presetColors.custom ? '' : ' is-active');
+      orig.textContent = TR('subtitle_model_colors_orig', 'Couleurs d’origine');
+      orig.onclick = () => { sub.presetColors.custom = false; redo(); };
+      pals.appendChild(orig);
+      BSP_SUB_PALETTES.forEach((p, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pal'; b.title = TR('subtitle_model_palette', 'Palette') + ' ' + (i + 1); b.setAttribute('aria-label', b.title);
+        b.style.background = `linear-gradient(90deg, ${p[0]} 50%, ${p[1]} 50%)`;
+        b.onclick = () => { sub.presetColors = { custom: true, c1: p[0], c2: p[1], t1: p[2], t2: p[3] }; redo(); };
+        pals.appendChild(b);
+      });
+      grid.appendChild(ui.field(TR('subtitle_model_colors', 'Couleurs (tous les écrans)'), pals, true));
+      [['c1', TR('subtitle_model_c1', 'Forme 1')], ['c2', TR('subtitle_model_c2', 'Forme 2')], ['t1', TR('subtitle_model_t1', 'Texte sur la forme')], ['t2', TR('subtitle_model_t2', 'Texte hors forme')]].filter(([k]) => k !== 'c2' || ltx.list[ps.id - 1].c2).forEach(([k, lbl]) => {
+        grid.appendChild(ui.field(lbl, ui.colorCtl(cur[k], false, (v) => {
+          if (!sub.presetColors.custom) sub.presetColors = Object.assign({}, ltx.model(sub).c, { custom: true });
+          sub.presetColors[k] = v; orig.classList.remove('is-active'); ui.commit(false);
+        })));
+      });
+
+      // Courbes + dessin
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 600 60'); svg.setAttribute('class', 'bsp-st-curve'); svg.setAttribute('preserveAspectRatio', 'none');
+      const draw = () => {
+        const path = (b, x, col) => { const X = (v) => (x + v * 240).toFixed(1), Y = (v) => (48 - v * 36).toFixed(1); return `<path d="M${X(0)} ${Y(0)}C${X(b[0])} ${Y(b[1])} ${X(b[2])} ${Y(b[3])} ${X(1)} ${Y(1)}" fill="none" stroke="${col}" stroke-width="3" vector-effect="non-scaling-stroke"/>`; };
+        const a = ltx.curves[ps.easeIn], o = ltx.curves[ps.easeOut], f = ['cine', 'punch', 'reb'].indexOf(ps.easeOut) !== -1 ? ltx.mirror : (b) => b;
+        svg.innerHTML = path(a.io, 30, '#2f9e5b') + path(a.out, 30, '#8fe0ae') + path(f(o.io), 330, '#e0503f') + path(f(o.out), 330, '#ff9d92');
+      };
+      draw();
+      const eases = ltx.eases.map(([k, n]) => [k, TR('subtitle_ease_' + k, n)]);
+      const show = (dir) => { const c = bspSubtitleCardEl(ui.stage); if (c && c._ltx) { if (dir < 0) { ltx.play(c, -1); setTimeout(() => { if (c.isConnected) c._ltx.settle(); }, ltx.times(sub).outMs + 500); } else ltx.play(c, 1); } };
+      grid.appendChild(ui.field(TR('subtitle_model_ease_in', "Courbe d'entrée"), ui.selectCtl(eases, ps.easeIn, (v) => { ps.easeIn = v; draw(); ui.commit(false); show(1); })));
+      grid.appendChild(ui.field(TR('subtitle_model_ease_out', 'Courbe de sortie'), ui.selectCtl(eases, ps.easeOut, (v) => { ps.easeOut = v; draw(); ui.commit(false); show(-1); })));
+      grid.appendChild(svg);
+      const base = ltx.times(sub).base, sec = (m) => Math.round(base * m * 10) / 10;
+      grid.appendChild(ui.field(TR('subtitle_model_in', "Durée d'entrée"), ui.numRow(sec(ps.inMul), sec(0.4), sec(2.5), 0.1, ' s', (n) => { ps.inMul = n / base; ui.commit(false); })));
+      grid.appendChild(ui.field(TR('subtitle_model_out', 'Durée de sortie'), ui.numRow(sec(ps.outMul), sec(0.4), sec(2.5), 0.1, ' s', (n) => { ps.outMul = n / base; ui.commit(false); })));
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'bsp-st-btn'; all.style.gridColumn = '1/-1'; all.style.justifySelf = 'start';
+      all.textContent = TR('subtitle_apply_all', 'Appliquer ces réglages à tous les écrans');
+      all.onclick = ui.applyAll;
+      grid.appendChild(all);
     }
 
     // Rafraîchit juste l'aperçu de la ligne de liste sélectionnée sans tout re-rendre (préserve

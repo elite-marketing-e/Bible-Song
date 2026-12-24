@@ -1388,6 +1388,26 @@
       return true;
     }
 
+    // Un écran (source OBS le plus souvent) resté ouvert depuis une ancienne version n'annonce pas
+    // son `build` : il ignore les nouveautés (ex. modèles animés → « Classique »). On le dit.
+    let bspOldDisplayTimer = 0, bspOldDisplayMuted = false;
+    function bspWarnOldDisplay() {
+      if (bspOldDisplayMuted) return;
+      const tr = (k, d) => { const v = (typeof t === 'function') ? t(k) : ''; return (v && v !== k) ? v : d; };
+      let el = document.getElementById('bsp-old-display');
+      if (!el) {
+        el = document.createElement('div'); el.id = 'bsp-old-display'; el.setAttribute('role', 'alert');
+        el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:9999;max-width:min(640px,92vw);display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:10px;background:#7a4a00;color:#fff;font-size:14px;line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+        const s = document.createElement('span');
+        s.textContent = tr('old_display_warn', 'Un écran affiche une ancienne version de la page (OBS le plus souvent). Dans OBS : clic droit sur la source → Propriétés → « Actualiser le cache de la page actuelle ».');
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('old_display_ok', 'Fermer');
+        b.style.cssText = 'flex:none;padding:7px 12px;border-radius:7px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer';
+        b.onclick = () => { bspOldDisplayMuted = true; el.remove(); };
+        el.appendChild(s); el.appendChild(b); document.body.appendChild(el);
+      }
+      clearTimeout(bspOldDisplayTimer);
+      bspOldDisplayTimer = setTimeout(() => el.remove(), 12000); // plus de nouvelles : écran actualisé ou fermé
+    }
     function handleSyncMessage(d) {
       if (!d) return;
       updateAiRelayDebugState({ lastType: d.type || 'unknown' });
@@ -1408,6 +1428,7 @@
           setRemoteShowConnectionState('connected');
           updateRelayUi();
         }
+        if (d.type === 'HELLO' && d.sender === 'display' && !d.build && d.__remoteMeta && d.__remoteMeta.viaRelay) bspWarnOldDisplay();
         if (d.type === 'HELLO' && (!d.sender || d.sender === 'display')) {
           if (!stateReady) {
             pendingHello = true;

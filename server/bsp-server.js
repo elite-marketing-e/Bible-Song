@@ -261,6 +261,20 @@ function bspRequestHandler(req, res) {
     return;
   }
 
+  // Empreinte des fichiers de la page d'affichage : après une mise à jour, une page restée ouverte
+  // (source OBS) la voit changer à la reconnexion et se recharge toute seule.
+  if (urlPath === '/api/display-stamp') {
+    let stamp = APP_VERSION;
+    try {
+      const page = path.join(PROJECT_ROOT, 'BSP_display.html');
+      const files = [page].concat([...fs.readFileSync(page, 'utf8').matchAll(/(?:src|href)="((?:js|css)\/[^"?]+)/g)].map((m) => path.join(PROJECT_ROOT, m[1])));
+      files.forEach((f) => { try { const s = fs.statSync(f); stamp += '|' + s.size + ':' + Math.round(s.mtimeMs); } catch (_) {} });
+    } catch (_) {}
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(stamp);
+    return;
+  }
+
   if (urlPath === '/api/info') {
     // The pairing code is exposed ONLY to same-machine callers (the control panel served on
     // 127.0.0.1). This lets the panel adopt the server's real code and stamp correct links,
