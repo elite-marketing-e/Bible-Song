@@ -119,3 +119,8 @@ body.bsp-sl-open .live-controls .nav-row { display: flex !important; }
 #sidebar .sidebar-tabs { padding: 0 2px; gap: 0; }
 #sidebar .sidebar-tabs .tab { flex: 1 1 auto; min-width: 0; padding: 9px 3px !important; font-size: 11.5px; letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: clip !important; }
 body.bsp-sl-open #sidebar-quick-actions-btn, body.bsp-sl-open #sidebar-quick-actions-panel { display: none !important; }
+/* Diapo suivante : cliquable. Diapo retirée de l'écran par un second clic : estompée. */
+.bsp-sl-nx { width: 100%; padding: 0; border: 0; cursor: pointer; }
+.bsp-sl-nx:hover { box-shadow: 0 0 0 3px var(--accent); }
+.bsp-sl-st.is-off > *, .bsp-sl-tb.is-off .bsp-sl-st > img { opacity: .3; }
+.bsp-sl-tb.is-off .bsp-sl-st { box-shadow: none; outline: 3px dashed #f59e0b; }

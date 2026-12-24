@@ -19,8 +19,8 @@
       slides_edit: 'Edit the slide', slides_open_ppt: 'Open in PowerPoint', slides_open_ppt_done: 'Save in PowerPoint: the slides reload by themselves.', slides_open_ppt_local: 'This only works on the PC where the app runs.', slides_copy: 'Save a copy', slides_delete: 'Delete', slides_delete_confirm: 'Remove “{name}” from the app? Your original file is not touched.', slides_delete_live: 'This document is on a screen. Stop it first.', slides_to_setlist: '+ Setlist', slides_in_setlist: 'Document added to the setlist', slides_reloaded: 'Slides reloaded',
       slides_all: 'All screens', slides_project: 'Project', slides_replace: 'Replace', slides_stop: 'Stop', slides_everywhere: 'everywhere', slides_on: 'on {name}',
       slides_view_one: 'Slide', slides_view_grid: 'Grid', slides_prev: 'Previous slide', slides_next: 'Next slide', slides_fade: 'Fade', slides_none: 'None', slides_size: 'Size',
-      slides_live_all: 'Live: all screens', slides_live_on: 'Live: {names}', slides_preview: 'Preview, not projected yet', slides_next_one: 'Next slide', slides_end: 'End', slides_all_slides: 'All slides: click to go there',
-      slides_grid_live: 'A click shows the slide on the screen.', slides_grid_pick: 'A click chooses the slide, a double-click opens it large.', slides_grid_drag: 'Drag to change the order.', slides_hidden: 'hidden', slides_video: 'video', slides_audio: 'sound',
+      slides_live_all: 'Live: all screens', slides_live_on: 'Live: {names}', slides_preview: 'Preview, not projected yet', slides_next_one: 'Next slide', slides_end: 'End', slides_all_slides: 'All slides: click to go there', slides_all_live: 'All slides: click to show, click again to empty the screen',
+      slides_off: 'Screen empty: click the slide again to bring it back', slides_grid_live: 'A click shows the slide, a second click on it empties the screen.', slides_grid_pick: 'A click chooses the slide, a double-click opens it large.', slides_grid_drag: 'Drag to change the order.', slides_hidden: 'hidden', slides_video: 'video', slides_audio: 'sound',
       slides_media_video: 'Video on this slide', slides_media_audio: 'Sound on this slide', slides_play: 'Play', slides_pause: 'Pause', slides_position: 'Position', slides_volume: 'Volume', slides_sound_on: 'Sound on', slides_warn_format: '“{name}”: this format cannot be played here (WMV, AVI, WMA…). In PowerPoint, replace it with an MP4 or MP3.', slides_warn_missing: '“{name}”: file not found. In PowerPoint, insert the file into the presentation instead of linking to it.', slides_warn_online: '“{name}”: online video, not playable here.',
       slides_edit_live: 'Editing slide {n}. The screens keep the old version until you save.', slides_edit_hint: 'Editing slide {n}. Click a text to write, pull the handles to resize it.', slides_edit_none: 'This slide has no editable text. Add one, or open it in PowerPoint.', slides_add_text: '+ Text', slides_new_text: 'New text', slides_smaller: 'Smaller text', slides_bigger: 'Larger text', slides_center: 'Centre', slides_remove_text: 'Delete', slides_undo: 'Undo', slides_discard: 'Discard', slides_save: 'Save', slides_saving: 'Saving…', slides_saved: 'Slide saved', slides_move: 'Move (arrow keys)', slides_text: 'Text',
       slides_locked: 'This document is open in PowerPoint. Close it there, then save again.', slides_changed: 'This document was just changed in PowerPoint. Discard your changes here, then start again on the new version.', slides_save_failed: 'The changes could not be saved.',
@@ -36,8 +36,8 @@
       slides_edit: 'Modifier la diapo', slides_open_ppt: 'Ouvrir dans PowerPoint', slides_open_ppt_done: 'Enregistre dans PowerPoint : les diapos se rechargent toutes seules.', slides_open_ppt_local: 'Possible seulement sur le PC où tourne l’application.', slides_copy: 'Enregistrer une copie', slides_delete: 'Supprimer', slides_delete_confirm: 'Retirer « {name} » de l’application ? Ton fichier d’origine n’est pas touché.', slides_delete_live: 'Ce document est sur un écran. Arrête-le d’abord.', slides_to_setlist: '+ Setlist', slides_in_setlist: 'Document ajouté à la setlist', slides_reloaded: 'Diapos rechargées',
       slides_all: 'Tous les écrans', slides_project: 'Projeter', slides_replace: 'Remplacer', slides_stop: 'Arrêter', slides_everywhere: 'partout', slides_on: 'sur {name}',
       slides_view_one: 'Diapo', slides_view_grid: 'Grille', slides_prev: 'Diapo précédente', slides_next: 'Diapo suivante', slides_fade: 'Fondu', slides_none: 'Aucun', slides_size: 'Taille',
-      slides_live_all: 'En direct : tous les écrans', slides_live_on: 'En direct : {names}', slides_preview: 'Aperçu, pas encore projeté', slides_next_one: 'Diapo suivante', slides_end: 'Fin', slides_all_slides: 'Toutes les diapos : un clic pour y aller',
-      slides_grid_live: 'Un clic affiche la diapo à l’écran.', slides_grid_pick: 'Un clic choisit la diapo, un double-clic l’ouvre en grand.', slides_grid_drag: 'Fais glisser pour changer l’ordre.', slides_hidden: 'masquée', slides_video: 'vidéo', slides_audio: 'son',
+      slides_live_all: 'En direct : tous les écrans', slides_live_on: 'En direct : {names}', slides_preview: 'Aperçu, pas encore projeté', slides_next_one: 'Diapo suivante', slides_end: 'Fin', slides_all_slides: 'Toutes les diapos : un clic pour y aller', slides_all_live: 'Toutes les diapos : un clic affiche, un second clic vide l’écran',
+      slides_off: 'Écran vide : reclique sur la diapo pour la remettre', slides_grid_live: 'Un clic affiche la diapo, un second clic dessus vide l’écran.', slides_grid_pick: 'Un clic choisit la diapo, un double-clic l’ouvre en grand.', slides_grid_drag: 'Fais glisser pour changer l’ordre.', slides_hidden: 'masquée', slides_video: 'vidéo', slides_audio: 'son',
       slides_media_video: 'Vidéo de la diapo', slides_media_audio: 'Son de la diapo', slides_play: 'Lecture', slides_pause: 'Pause', slides_position: 'Position', slides_volume: 'Volume', slides_sound_on: 'Son sur', slides_warn_format: '« {name} » : ce format ne se lit pas ici (WMV, AVI, WMA…). Dans PowerPoint, remplace-le par un MP4 ou un MP3.', slides_warn_missing: '« {name} » : fichier introuvable. Dans PowerPoint, insère le fichier dans la présentation au lieu d’un lien.', slides_warn_online: '« {name} » : vidéo en ligne, non lisible ici.',
       slides_edit_live: 'Tu modifies la diapo {n}. Les écrans gardent l’ancienne version jusqu’à « Enregistrer ».', slides_edit_hint: 'Tu modifies la diapo {n}. Clique dans un texte pour écrire, tire les poignées pour l’agrandir.', slides_edit_none: 'Cette diapo n’a pas de texte modifiable. Ajoutes-en un, ou ouvre-la dans PowerPoint.', slides_add_text: '+ Texte', slides_new_text: 'Nouveau texte', slides_smaller: 'Texte plus petit', slides_bigger: 'Texte plus grand', slides_center: 'Centrer', slides_remove_text: 'Supprimer', slides_undo: 'Annuler', slides_discard: 'Abandonner', slides_save: 'Enregistrer', slides_saving: 'Enregistrement…', slides_saved: 'Diapo enregistrée', slides_move: 'Déplacer (flèches du clavier)', slides_text: 'Texte',
       slides_locked: 'Ce document est ouvert dans PowerPoint. Ferme-le là-bas, puis enregistre à nouveau.', slides_changed: 'Ce document vient d’être modifié dans PowerPoint. Abandonne tes changements ici, puis reprends sur la nouvelle version.', slides_save_failed: 'Les modifications n’ont pas pu être enregistrées.',
@@ -46,7 +46,7 @@
 
     const bspSl = {
       decks: [], full: {}, cur: null, idx: {}, target: 'all', fade: 600, view: 'one', tile: 230,
-      vol: 0.8, sound: 'obs', live: { all: null, by: {} }, play: {}, dur: {}, drafts: {}, busy: '',
+      vol: 0.8, sound: 'all', live: { all: null, by: {} }, off: {}, play: {}, dur: {}, drafts: {}, busy: '',
       tab: false, open: false, upload: null, loaded: false, offline: false, watchUntil: 0, sig: ''
     };
     (function () {
@@ -72,15 +72,16 @@
       // ── Préférences et état ──
       try {
         const p = JSON.parse(localStorage.getItem(PREF) || '{}');
-        ['target', 'fade', 'view', 'tile', 'vol', 'sound'].forEach((k) => { if (p[k] != null) SL[k] = p[k]; });
+        ['target', 'fade', 'view', 'tile', 'vol'].forEach((k) => { if (p[k] != null) SL[k] = p[k]; });
+        if (p.voice) SL.sound = p.voice; // « sound » (v2.3.0) valait toujours « Live » : ignoré
       } catch (_) {}
-      const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ target: SL.target, fade: SL.fade, view: SL.view, tile: SL.tile, vol: SL.vol, sound: SL.sound })); } catch (_) {} };
+      const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ target: SL.target, fade: SL.fade, view: SL.view, tile: SL.tile, vol: SL.vol, voice: SL.sound })); } catch (_) {} };
       // sessionStorage : survit au rechargement du panneau (Ctrl+R), pas à la fermeture de l'app.
       try {
         const s = JSON.parse(sessionStorage.getItem(SESSION) || 'null');
-        if (s && s.live) { SL.live = { all: s.live.all || null, by: s.live.by || {} }; SL.idx = s.idx || {}; SL.play = s.play || {}; SL.cur = s.cur || null; }
+        if (s && s.live) { SL.live = { all: s.live.all || null, by: s.live.by || {} }; SL.idx = s.idx || {}; SL.off = s.off || {}; SL.play = s.play || {}; SL.cur = s.cur || null; }
       } catch (_) {}
-      const saveSession = () => { try { sessionStorage.setItem(SESSION, JSON.stringify({ live: SL.live, idx: SL.idx, play: SL.play, cur: SL.cur })); } catch (_) {} };
+      const saveSession = () => { try { sessionStorage.setItem(SESSION, JSON.stringify({ live: SL.live, off: SL.off, idx: SL.idx, play: SL.play, cur: SL.cur })); } catch (_) {} };
 
       // ── Serveur ──
       const base = () => /^http/.test(location.protocol) ? '' : ((typeof bspMediaServerBase === 'function' && bspMediaServerBase()) || null);
@@ -128,7 +129,7 @@
       const setPlay = (k, on, pos, loop) => { SL.play[k] = { on, pos, t0: Date.now(), loop: loop != null ? loop : !!(SL.play[k] && SL.play[k].loop) }; };
       function playState() {
         const o = {};
-        Object.keys(SL.play).forEach((k) => { o[k] = { on: SL.play[k].on, pos: posOf(k) }; });
+        Object.keys(SL.play).forEach((k) => { o[k] = { on: SL.play[k].on, pos: posOf(k), at: bspSlidesNow() }; });
         return o;
       }
       /** La diapo arrive à l'antenne : départ automatique si PowerPoint le demande. */
@@ -142,6 +143,7 @@
       function payloadOf(id) {
         const d = deck(id), s = slideOf(d);
         if (!s) return null;
+        if (SL.off[id]) return 'blank'; // second clic sur la diapo : écran vide, prêt à revenir
         const i = d.slides.indexOf(s), next = d.slides.slice(i + 1).find((x) => !x.hidden);
         return {
           key: `${d.id}/${s.sid}/${s.img}`, img: fileUrl(d, 'img', s.img), ar: s.ar || d.ar || 16 / 9,
@@ -149,7 +151,10 @@
           next: next ? fileUrl(d, 'img', next.img) : ''
         };
       }
+      /** Écran choisi pour le son, sauf s'il ne montre pas de diapo : jamais de vidéo sans son. */
+      const voiceOf = () => (SL.sound !== 'all' && shownOn(SL.sound) ? SL.sound : 'all');
       async function broadcast(fade) {
+        Object.keys(SL.off).forEach((id) => { if (!deckLive(id)) delete SL.off[id]; });
         saveSession();
         // Après un rechargement du panneau, les documents à l'antenne ne sont pas encore relus.
         const need = [SL.live.all, ...Object.values(SL.live.by)].filter((v) => v && v !== 'blank' && v !== 'content' && !SL.full[v]);
@@ -163,7 +168,7 @@
         const msg = {
           type: 'SLIDES', proto: 1, sender: 'control', ts: Date.now(), seq: nextSeq(), base: absBase(),
           all: SL.live.all ? payloadOf(SL.live.all) : null, by,
-          fade: fade != null ? fade : SL.fade, play: playState(), sound: SL.sound, vol: SL.vol
+          fade: fade != null ? fade : SL.fade, play: playState(), sound: voiceOf(), vol: SL.vol
         };
         broadcastMessage(msg);
         return true;
@@ -176,6 +181,7 @@
         const d = deck(id); if (!d || !slideOf(d)) return;
         target = target || SL.target;
         const wasLive = deckLive(d.id);
+        if (SL.off[d.id]) toggleOff(d);
         if (target === 'all') {
           SL.live = { all: d.id, by: {} };
           // Un écran arrêté à la main dans « Écrans » le reste, comme pour un chant.
@@ -212,13 +218,31 @@
         Object.keys(SL.play).forEach((k) => { if (!deckLive(k.split('/')[0])) { SL.play[k] = { on: false, pos: 0, t0: Date.now(), loop: SL.play[k].loop }; } });
         changed();
       }
+      /** Vide l'écran sans quitter la diapo, ou la remet. La vidéo se met en pause puis reprend. */
+      function toggleOff(d) {
+        const off = !SL.off[d.id], s = slideOf(d);
+        if (off) SL.off[d.id] = true; else delete SL.off[d.id];
+        (s.media || []).forEach((m) => {
+          const k = mkey(d, s, m), p = SL.play[k]; if (!p) return;
+          if (off) { const on = p.on; setPlay(k, false, posOf(k)); SL.play[k].back = on; }
+          else if (p.back) setPlay(k, true, p.pos);
+        });
+      }
+      /** Clic sur une vignette. Comme pour les chants : recliquer sur la diapo à l'antenne vide
+       *  l'écran, recliquer encore la remet, cliquer sur une autre affiche celle-là. */
+      function pick(sid) {
+        const d = deck(); if (!d) return;
+        if (SL.drafts[d.id] || !deckLive(d.id) || slideOf(d).sid !== sid) { go(sid); return; }
+        toggleOff(d);
+        changed();
+      }
       function go(sid, opts) {
         const d = deck(); if (!d) return;
         const dr = SL.drafts[d.id];
         if (dr) { dr.sid = sid; dr.sel = -1; render(); return; }
         if (!d.slides.some((s) => s.sid === sid)) return;
         if (slideOf(d).sid === sid && !(opts && opts.force)) return;
-        SL.idx[d.id] = sid;
+        SL.idx[d.id] = sid; delete SL.off[d.id];
         armMedia(d);
         if (deckLive(d.id)) changed(); else { saveSession(); render(); }
       }
@@ -230,7 +254,7 @@
         const s = list[at + n];
         if (!s) return;
         if (!id || id === SL.cur) go(s.sid);
-        else { SL.idx[d.id] = s.sid; armMedia(d); changed(); }
+        else { SL.idx[d.id] = s.sid; delete SL.off[d.id]; armMedia(d); changed(); }
       }
 
       // ── Points d'entrée appelés par le reste du panneau ──
@@ -566,7 +590,7 @@
         const id = o[0], dk = shownOn(id), sub = !dk && !isBlank(id) && subtitleOn(id);
         const box = h('div', { class: 'bsp-sl-st' }); let label = t('slides_nothing'), extra = null;
         const text = (s, cls) => box.append(h('div', { class: 'tx ' + (cls || '') }, s));
-        if (dk) {
+        if (dk && !SL.off[dk]) {
           const d = SL.full[dk], s = slideOf(d);
           if (s) { box.style.aspectRatio = '16/9'; box.append(still('scr' + id, pic(d, s.th || s.img))); label = `${t('slides_setlist_kind')} : ${d.name}`; }
         } else if (sub && typeof bspGetSubtitle === 'function') {
@@ -582,7 +606,7 @@
         box.classList.toggle('live', on);
         return h('div', { class: 'bsp-sl-scr' }, box, h('b', {}, o[1]), h('small', { title: label }, label), extra);
       }
-      const screensSig = () => JSON.stringify([outputs(), SL.live, contentLive(), typeof liveKind !== 'undefined' ? liveKind : '', lastLiveState && lastLiveState.payload ? lastLiveState.payload.seq : 0, outputs().map((o) => [subtitleOn(o[0]), screenStopped(o[0])])]);
+      const screensSig = () => JSON.stringify([outputs(), SL.live, SL.off, contentLive(), typeof liveKind !== 'undefined' ? liveKind : '', lastLiveState && lastLiveState.payload ? lastLiveState.payload.seq : 0, outputs().map((o) => [subtitleOn(o[0]), screenStopped(o[0])])]);
       let shownSig = '';
 
       function mediaCard(d, s) {
@@ -611,7 +635,7 @@
         if (playable) {
           card.append(
             h('label', {}, t('slides_volume'), h('input', { type: 'range', min: '0', max: '100', id: 'bsp-sl-vol', oninput: (e) => { SL.vol = e.target.value / 100; savePrefs(); if (deckLive(d.id)) broadcastSoon(); } })),
-            h('label', {}, t('slides_sound_on'), select(outputs(), outputs().some((o) => o[0] === SL.sound) ? SL.sound : 'obs', (v) => { SL.sound = v; savePrefs(); if (deckLive(d.id)) broadcast(); })));
+            h('label', {}, t('slides_sound_on'), select([['all', t('slides_all')], ...outputs()], outputs().some((o) => o[0] === SL.sound) ? SL.sound : 'all', (v) => { SL.sound = v; savePrefs(); if (deckLive(d.id)) broadcast(); })));
           card.querySelector('#bsp-sl-vol').value = Math.round(SL.vol * 100);
         }
         return card;
@@ -704,13 +728,14 @@
           h('div', { class: 'nav' }, btn('←', () => step(-1), '', { 'aria-label': t('slides_prev'), disabled: i <= 0 }), h('output', {}, `${i + 1} / ${d.slides.length}`), btn('→', () => step(1), '', { 'aria-label': t('slides_next'), disabled: i >= d.slides.length - 1 })),
           h('label', {}, t('slides_fade'), select([['0', t('slides_none')], ['300', '0,3 s'], ['600', '0,6 s'], ['1200', '1,2 s'], ['2000', '2 s']], String(SL.fade), (v) => { SL.fade = Number(v); savePrefs(); }))));
 
-        const liveText = live ? (on.length === outputs().length ? t('slides_live_all') : T('slides_live_on', { names: on.map((o) => o[1]).join(', ') })) : t('slides_preview');
+        const off = live && !!SL.off[d.id];
+        const liveText = off ? t('slides_off') : live ? (on.length === outputs().length ? t('slides_live_all') : T('slides_live_on', { names: on.map((o) => o[1]).join(', ') })) : t('slides_preview');
         if (grid) {
           const g = h('div', { class: 'bsp-sl-grid', style: `--gw:${SL.tile}px` });
           d.slides.forEach((x, n) => {
             const b = thumb(d, x, n, x === s, live, true);
-            b.addEventListener('click', () => go(x.sid));
-            b.addEventListener('dblclick', () => { SL.view = 'one'; savePrefs(); render(); });
+            // Pas encore projeté : un double-clic ouvre la diapo en grand (e.detail = nº du clic).
+            b.addEventListener('click', (e) => { if (!live && e.detail === 2) { SL.view = 'one'; savePrefs(); render(); } else pick(x.sid); });
             if (d.editable) {
               b.draggable = true;
               b.addEventListener('dragstart', (e) => { dragFrom = n; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
@@ -739,7 +764,8 @@
           }
           big = bigEl;
           big.style.aspectRatio = s.ar || d.ar;
-          big.classList.toggle('live', live);
+          big.classList.toggle('live', live && !off);
+          big.classList.toggle('is-off', off);
         }
         // Une page en portrait reste entière sans faire défiler l'écran.
         big.style.maxWidth = `calc(48vh * ${s.ar || d.ar})`;
@@ -752,13 +778,13 @@
         out.push(h('div', { class: 'bsp-sl-row' },
           h('div', {}, tools, h('div', { class: 'cap' }, h('span', { class: live && !r ? 'lv' : '' }, cap)), big),
           h('div', { class: 'side' },
-            r ? null : h('div', {}, h('div', { class: 'cap' }, t('slides_next_one')), h('div', { class: 'bsp-sl-st', style: `aspect-ratio:${d.ar}` }, nx ? still('nx', pic(d, nx.th || nx.img)) : h('div', { class: 'tx vide' }, t('slides_end')))),
+            r ? null : h('div', {}, h('div', { class: 'cap' }, t('slides_next_one')), nx ? h('button', { type: 'button', class: 'bsp-sl-st bsp-sl-nx', style: `aspect-ratio:${d.ar}`, title: t('slides_next'), 'aria-label': t('slides_next'), onclick: () => go(nx.sid) }, still('nx', pic(d, nx.th || nx.img))) : h('div', { class: 'bsp-sl-st', style: `aspect-ratio:${d.ar}` }, h('div', { class: 'tx vide' }, t('slides_end')))),
             r ? null : mediaCard(d, s))));
-        out.push(h('div', {}, h('div', { class: 'cap' }, t('slides_all_slides')), h('div', { class: 'bsp-sl-th' }, d.slides.map((x, n) => { const b = thumb(d, x, n, x === s, live && !r); b.addEventListener('click', () => go(x.sid)); return b; }))));
+        out.push(h('div', {}, h('div', { class: 'cap' }, t(live && !r ? 'slides_all_live' : 'slides_all_slides')), h('div', { class: 'bsp-sl-th' }, d.slides.map((x, n) => { const b = thumb(d, x, n, x === s, live && !r); b.addEventListener('click', () => pick(x.sid)); return b; }))));
         return out;
       }
       function thumb(d, x, n, cur, live, big) {
-        return h('button', { type: 'button', class: 'bsp-sl-tb' + (cur ? ' cur' : '') + (cur && live ? ' live' : '') + (x.hidden ? ' off' : ''), 'aria-current': cur ? 'true' : null },
+        return h('button', { type: 'button', class: 'bsp-sl-tb' + (cur ? ' cur' : '') + (cur && live ? (SL.off[d.id] ? ' is-off' : ' live') : '') + (x.hidden ? ' off' : ''), 'aria-current': cur ? 'true' : null },
           h('span', { class: 'bsp-sl-st', style: `aspect-ratio:${d.ar}` }, still(big ? 'g' : 't', pic(d, x.th || x.img))), String(n + 1) + mediaTag(x));
       }
       async function openPpt() {

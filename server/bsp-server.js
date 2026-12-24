@@ -195,6 +195,12 @@ const handleSlides = require('./slides/slides').createSlides({
 function bspRequestHandler(req, res) {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
 
+  // Heure de référence : les écrans calent leurs vidéos dessus (js/panel/slides-display.js).
+  if (urlPath === '/api/clock') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify({ now: Date.now() }));
+    return;
+  }
   if (handleSlides(req, res, urlPath)) return;
 
   // ── Médias ──

@@ -2,7 +2,7 @@
     // Chargé par BSP_display.html (couche plein écran) ET par le panneau (aperçu, mêmes boîtes).
     //
     // Le panneau envoie toujours l'état COMPLET (message SLIDES) : { all, by:{sortie: …}, fade,
-    // play, sound, vol }. Chaque écran prend by[son id] s'il existe, sinon all :
+    // play, sound ('all' = partout, ou un écran), vol }. Chaque écran prend by[son id] s'il existe, sinon all :
     //   objet = une diapo · 'blank' = écran arrêté (vide) · null = contenu normal (chant, verset…).
     // Renvoyer deux fois le même état ne change donc rien : la reprise après coupure est sûre.
 
@@ -26,41 +26,81 @@
       return box;
     }
 
-    /** Met les vidéos/sons d'une boîte dans l'état demandé. play = { clé: {on, pos} }. */
+    // ── Horloge commune ── Le panneau dit « la vidéo était à 12,40 s à telle heure du serveur ».
+    // Chaque écran connaît l'écart entre son heure et celle du serveur (mesuré ici) : tous visent
+    // la même seconde, même sur un autre appareil dont l'heure est mal réglée.
+    const bspSlidesClock = { offset: 0, ready: false, best: Infinity };
+    const bspSlidesNow = () => Date.now() + bspSlidesClock.offset;
+    (function () {
+      if (!/^http/.test(location.protocol)) return;
+      const ask = async () => {
+        try {
+          const a = performance.now(), wall = Date.now();
+          const r = await (await fetch('/api/clock', { cache: 'no-store' })).json();
+          const rtt = performance.now() - a;
+          // On garde la mesure la plus rapide : c'est la plus juste.
+          if (r.now && rtt < bspSlidesClock.best) { bspSlidesClock.best = rtt; bspSlidesClock.offset = r.now - (wall + rtt / 2); bspSlidesClock.ready = true; }
+        } catch (_) {}
+      };
+      const round = async () => { bspSlidesClock.best = Infinity; for (let i = 0; i < 6; i++) { await ask(); await new Promise((ok) => setTimeout(ok, 120)); } };
+      round(); setInterval(round, 5 * 60000);
+    })();
+
+    /** Recale une vidéo sur l'horloge commune : petit écart = vitesse à peine modifiée (inaudible),
+     *  gros écart = saut. L'image et le son viennent du même fichier : ils ne se décalent jamais. */
+    function bspSlidesAlign(el) {
+      const s = el._bspSync; if (!s) return;
+      const d = el.duration > 0 && isFinite(el.duration) ? el.duration : 0;
+      let want = s.pos + (s.on ? Math.max(0, bspSlidesNow() - s.at) / 1000 : 0);
+      if (d) want = el.loop ? want % d : Math.min(want, d);
+      if (!s.on) {
+        if (!el.paused) el.pause();
+        el.playbackRate = 1;
+        if (el.readyState >= 1 && Math.abs(el.currentTime - want) > 0.02) el.currentTime = want;
+        return;
+      }
+      if (d && !el.loop && want >= d) { if (!el.paused) el.pause(); return; }
+      if (el.paused) {
+        const p = el.play();
+        // Navigateur qui refuse le son sans clic : l'image joue, le son vient au premier clic.
+        if (p && p.catch) p.catch((e) => { if (e && e.name === 'NotAllowedError' && !el.muted) { el._bspBlocked = true; el.muted = true; el.play().catch(() => {}); } });
+      }
+      if (el.readyState < 1 || el.seeking) return;
+      let gap = el.currentTime - want;
+      if (el.loop && d) { if (gap > d / 2) gap -= d; else if (gap < -d / 2) gap += d; }
+      const now = performance.now();
+      if (Math.abs(gap) > 0.3) {
+        // Un saut prend un peu de temps : on laisse la vidéo repartir avant de juger à nouveau.
+        if (now - (el._bspJump || 0) > 1200) { el._bspJump = now; el.playbackRate = 1; el.currentTime = want + (el._bspJumped ? 0.08 : 0); el._bspJumped = true; }
+        return;
+      }
+      el.playbackRate = Math.abs(gap) < 0.012 ? 1 : 1 - Math.max(-0.12, Math.min(0.12, gap * 1.2));
+    }
+    const bspSlidesPlaying = new Set();
+    setInterval(() => bspSlidesPlaying.forEach((el) => { if (el.isConnected && el.getAttribute('src')) bspSlidesAlign(el); else bspSlidesPlaying.delete(el); }), 200);
+
+    /** Met les vidéos/sons d'une boîte dans l'état demandé. play = { clé: {on, pos, at} }. */
     function bspSlidesSyncMedia(box, play, opts) {
       box.querySelectorAll('[data-media]').forEach((el) => {
         const st = (play && play[el.dataset.media]) || { on: false, pos: 0 };
-        const t0 = performance.now();
-        const where = () => {
-          let p = Number(st.pos) || 0;
-          if (st.on) p += (performance.now() - t0) / 1000;
-          const d = el.duration;
-          return (d > 0 && isFinite(d)) ? (el.loop ? p % d : Math.min(p, d)) : p;
-        };
+        // Horloge pas encore mesurée : on compte depuis la réception du message.
+        const same = el._bspSync && el._bspSync.raw === st.at + '|' + st.pos + '|' + st.on;
+        if (!same) el._bspSync = { on: !!st.on, pos: Number(st.pos) || 0, at: st.at && bspSlidesClock.ready ? st.at : bspSlidesNow(), raw: st.at + '|' + st.pos + '|' + st.on };
         el.volume = Math.max(0, Math.min(1, opts.vol == null ? 1 : Number(opts.vol)));
-        el.muted = !opts.sound;
+        el.muted = !opts.sound || !!el._bspBlocked;
         // Avant le départ, on laisse l'image choisie dans PowerPoint ; ensuite, la vidéo.
         el.style.opacity = (st.on || st.pos > 0.05) ? '1' : '0';
-        const apply = () => {
-          const target = where();
-          if (Math.abs(el.currentTime - target) > 0.6 || (!st.on && Math.abs(el.currentTime - target) > 0.05)) {
-            try { el.currentTime = target; } catch (_) {}
-          }
-          if (st.on && !(el.duration > 0 && target >= el.duration && !el.loop)) {
-            const p = el.play();
-            // Navigateur qui refuse le son sans clic : on joue au moins l'image.
-            if (p && p.catch) p.catch((e) => { if (e && e.name === 'NotAllowedError' && !el.muted) { el.muted = true; el.play().catch(() => {}); } });
-          } else if (!el.paused) el.pause();
-        };
-        el.onloadedmetadata = apply;
-        if (el.readyState >= 1) apply(); else if (st.on) apply();
+        el.onloadedmetadata = () => bspSlidesAlign(el);
+        bspSlidesPlaying.add(el);
+        bspSlidesAlign(el);
       });
     }
 
     var bspSlidesMode, bspSlidesDisplay;
     (function () {
       let mode = null, lastSeq = 0, key = '', token = 0, layer = null, state = null;
-      const preview = /[?&]preview=1/.test(location.search);
+      // Aperçus intégrés au panneau (dont le cadre « programme » caché) : toujours muets.
+      const preview = /[?&](preview|embedded)=1/.test(location.search);
       const outputId = () => (typeof BSP_OUTPUT_ID !== 'undefined' ? BSP_OUTPUT_ID : 'obs');
 
       bspSlidesMode = () => mode;
@@ -113,7 +153,35 @@
           old.remove();
         }, ms + 60);
       }
-      const media = () => { if (layer) bspSlidesSyncMedia(layer, state.play, { vol: state.vol, sound: !preview && state.sound === outputId() }); };
+      // ── Son ── « Partout » : chaque appareil joue le son. Plusieurs fenêtres d'un même PC sortent
+      // par les mêmes haut-parleurs : une seule le joue (sinon il serait doublé), et si elle se
+      // ferme une autre prend le relais aussitôt. OBS et les appareils distants jouent le leur.
+      let voice = false, giveBack = null, asked = false;
+      function claimVoice(want) {
+        if (!navigator.locks) { voice = want; return; } // appareil distant : un seul écran, il joue
+        if (want && !asked) {
+          asked = true;
+          const quit = new AbortController();
+          giveBack = () => { voice = false; asked = false; giveBack = null; quit.abort(); };
+          navigator.locks.request('bsp-slides-voice', { signal: quit.signal }, () => new Promise((free) => {
+            if (!asked) { free(); return; }
+            voice = true;
+            giveBack = () => { voice = false; asked = false; giveBack = null; free(); };
+            media();
+          })).catch(() => {});
+        } else if (!want && asked && giveBack) giveBack();
+      }
+      function media() {
+        const has = !!(layer && state && layer.querySelector('[data-media]'));
+        const all = has && !preview && state.sound === 'all';
+        claimVoice(all);
+        if (has) bspSlidesSyncMedia(layer, state.play, { vol: state.vol, sound: !preview && (all ? voice : state.sound === outputId()) });
+      }
+      window.addEventListener('pointerdown', () => {
+        if (!layer) return;
+        layer.querySelectorAll('[data-media]').forEach((el) => { el._bspBlocked = false; });
+        media();
+      }, true);
 
       async function showSlide(slide, ms, tries) {
         const mine = ++token;
@@ -146,6 +214,7 @@
       function leave(next, ms) {
         token++; key = '';
         const old = layer; layer = null;
+        claimVoice(false);
         root();
         document.body.classList.toggle('bsp-slides-on', next === 'blank');
         if (old) {
