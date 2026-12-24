@@ -29,3 +29,7 @@ Thumbs.db
 
 # Documents PPTX/PDF importés (données de l'utilisateur)
 server/slides-cache/
+
+# Propres à ce PC : code d'appairage et images téléversées (jamais publiés)
+server/bsp-server-config.json
+server/media-cache/
