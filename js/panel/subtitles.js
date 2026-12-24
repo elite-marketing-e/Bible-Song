@@ -15,9 +15,9 @@
     // (id, type, Libellé, Texte) reste COMMUN à toutes les sorties. Chaque sortie garde sa
     // surcharge dans sub.outputs[outputId] = { ...ces champs... } ; fusion = contenu de base +
     // design de la surcharge.
-    const BSP_SUB_DESIGN_KEYS = ['style', 'position', 'fontFamily', 'fontSize', 'bold', 'italic', 'align', 'wrap', 'fmt', 'scale', 'pad', 'shadow', 'radius', 'anim', 'animMode', 'seg', 'colors', 'image', 'scene', 'preset', 'zones'];
+    const BSP_SUB_DESIGN_KEYS = ['style', 'position', 'fontFamily', 'fontSize', 'bold', 'italic', 'align', 'wrap', 'fmt', 'scale', 'pad', 'shadow', 'radius', 'anim', 'animMode', 'seg', 'colors', 'image', 'scene', 'preset', 'zones', 'mods', 'modOf'];
     // Communs à toutes les sorties : recopiés vers la base quand on édite un écran.
-    const BSP_SUB_COMMON_KEYS = ['label', 'value', 'type', 'extra', 'autoHideSec', 'presetColors', 'icon'];
+    const BSP_SUB_COMMON_KEYS = ['label', 'value', 'type', 'extra', 'autoHideSec', 'presetColors', 'icon', 'looks', 'lookOf'];
     const BSP_SUB_EASES = ['cine', 'inout', 'out', 'in', 'punch', 'reb', 'lin'];
 
     // ── 10 templates d'animation (Web Animations API) ──
@@ -41,6 +41,61 @@
       'linear':      { hidden: { opacity: 0, transform: 'translateY(40px)' }, inEase: 'linear', outEase: 'linear' }
     };
     const BSP_SUB_ANIM_LIST = ['fade', 'slide-up', 'slide-down', 'slide-left', 'slide-right', 'zoom-in', 'zoom-out', 'slide-blur', 'flip-x', 'linear'];
+
+    // CHAQUE MODÈLE GARDE SES RÉGLAGES (0 = Classique). Seuls restent communs aux modèles : les
+    // textes, la sortie automatique et l'arrière-plan. Les champs « actifs » (zones, scale…) sont
+    // ceux du modèle affiché ; ceux des autres modèles déjà réglés attendent dans :
+    //   mods  (par sortie, modOf = modèle des champs actifs)  : zones, police, taille, emplacement, courbes
+    //   looks (toutes les sorties, lookOf = idem)             : couleurs, icône ou logo
+    const BSP_SUB_MOD_KEYS = ['zones', 'fontFamily', 'scale', 'position'];
+    const BSP_SUB_LOOK_KEYS = ['presetColors', 'icon'];
+    const BSP_SUB_EASE_KEYS = ['easeIn', 'easeOut', 'inMul', 'outMul'];
+    const bspSubtitleModelId = (sub) => Math.round(bspSubNum(sub && sub.preset && sub.preset.id, 0, 28, 0));
+    // Renvoie une copie dont les champs actifs sont ceux du modèle `preset.id` : si le modèle vient
+    // de changer, range les réglages de l'ancien et ressort ceux du nouveau (sinon : d'origine).
+    // Sans modOf/lookOf (avant la 2.4.0) : les réglages appartiennent au modèle affiché.
+    function bspSubtitlePerModel(raw) {
+      const id = bspSubtitleModelId(raw), out = Object.assign({}, raw);
+      const swap = (store, of, keys, extra) => {
+        const by = {}, src = (raw[store] && typeof raw[store] === 'object') ? raw[store] : {};
+        Object.keys(src).forEach((k) => { if (/^\d{1,2}$/.test(k) && Number(k) <= 28 && src[k] && typeof src[k] === 'object') by[k] = JSON.parse(JSON.stringify(src[k])); });
+        const prev = raw[of] == null ? id : Number(raw[of]);
+        if (prev !== id) {
+          const keep = {};
+          keys.forEach((k) => { if (raw[k] !== undefined) keep[k] = JSON.parse(JSON.stringify(raw[k])); });
+          if (extra) keep.ease = extra.get();
+          if (keep.icon) delete keep.icon._src;
+          by[prev] = keep;
+          const next = by[id] || {};
+          keys.forEach((k) => { out[k] = next[k]; });
+          if (extra) extra.set(next.ease || {});
+        }
+        delete by[id];
+        out[store] = by; out[of] = id;
+      };
+      swap('mods', 'modOf', BSP_SUB_MOD_KEYS, {
+        get: () => { const e = {}; BSP_SUB_EASE_KEYS.forEach((k) => { e[k] = (raw.preset || {})[k]; }); return e; },
+        set: (e) => { out.preset = Object.assign({}, e, { id: id }); }
+      });
+      swap('looks', 'lookOf', BSP_SUB_LOOK_KEYS);
+      // Ancien sous-titre : ses couleurs servaient aussi aux écrans réglés sur un autre modèle.
+      if (raw.lookOf == null && raw.outputs && typeof raw.outputs === 'object') Object.keys(raw.outputs).forEach((o) => {
+        const ov = raw.outputs[o], k = ov && ov.preset ? bspSubtitleModelId(ov) : id;
+        if (k === id || out.looks[k]) return;
+        const l = {}; BSP_SUB_LOOK_KEYS.forEach((x) => { if (raw[x] !== undefined) l[x] = JSON.parse(JSON.stringify(raw[x])); });
+        out.looks[k] = l;
+      });
+      return out;
+    }
+    // Passe un sous-titre (ou l'objet de travail d'un écran) au modèle `id`, sur place.
+    function bspSubtitleSetModel(sub, id) {
+      Object.assign(sub, bspNormalizeSubtitle(Object.assign({}, sub, { preset: Object.assign({}, sub.preset, { id: id }) })));
+    }
+    // Les couleurs viennent d'être réglées pour le modèle d'un ÉCRAN : la base reprend celles du sien.
+    function bspSubtitleLookSync(baseSub) {
+      const n = bspNormalizeSubtitle(baseSub);
+      BSP_SUB_LOOK_KEYS.concat('looks', 'lookOf').forEach((k) => { baseSub[k] = n[k]; });
+    }
 
     let bspSubtitleSelectedId = null;
     let bspSubtitlePreviewTimer = 0;
@@ -139,6 +194,7 @@
 
     function bspNormalizeSubtitle(raw) {
       if (!raw || typeof raw !== 'object') return null;
+      raw = bspSubtitlePerModel(raw);
       const type = BSP_SUBTITLE_TYPES.indexOf(raw.type) !== -1 ? raw.type : 'note';
       const dc = bspSubtitleDefaultColors();
       const c = (raw.colors && typeof raw.colors === 'object') ? raw.colors : {};
@@ -159,7 +215,7 @@
                    inMul: bspSubNum(q.inMul, 0.3, 3, 1), outMul: bspSubNum(q.outMul, 0.3, 3, 1) }; })(),
         presetColors: (function () { const q = (raw.presetColors && typeof raw.presetColors === 'object') ? raw.presetColors : {};
           const hex = (v, d) => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(v || '')) ? String(v) : d;
-          return { custom: !!q.custom, c1: hex(q.c1, '#f7c52b'), c2: hex(q.c2, '#ffffff'), t1: hex(q.t1, '#1c1c1c'), t2: hex(q.t2, '#ffffff') }; })(),
+          return { custom: !!q.custom, c1: hex(q.c1, '#f7c52b'), c2: hex(q.c2, '#ffffff'), t1: hex(q.t1, '#1c1c1c'), t2: hex(q.t2, '#ffffff'), t3: hex(q.t3, '') }; })(),
         // Modèle animé : taille et mise en forme de CHAQUE zone (n = texte, r = libellé, x = 3e ligne),
         // par sortie. s = taille du texte, w = largeur (0 = automatique), h = hauteur ajoutée,
         // b = épaisseur (0 = celle du modèle), i = italique (null = modèle), c = casse, a = alignement.
@@ -169,6 +225,8 @@
                      b: [400, 700, 900].indexOf(Number(q.b)) !== -1 ? Number(q.b) : 0, i: typeof q.i === 'boolean' ? q.i : null,
                      c: ['upper', 'lower'].indexOf(q.c) !== -1 ? q.c : '', a: ['left', 'center', 'right'].indexOf(q.a) !== -1 ? q.a : '' }; };
           return { n: one('n'), r: one('r'), x: one('x') }; })(),
+        // Réglages des AUTRES modèles, en attente (voir bspSubtitlePerModel).
+        mods: raw.mods, modOf: raw.modOf, looks: raw.looks, lookOf: raw.lookOf,
         // Modèles 7, 8 et 13 : une ICÔNE du pack ou un LOGO de la banque d'images (au choix, commun à
         // toutes les sorties). `color` vide = couleur du texte voisin ; jamais liée à la Forme 2.
         icon: (function () { const had = raw.icon && typeof raw.icon === 'object', q = had ? raw.icon : {}, im = raw.image || {};
@@ -312,6 +370,8 @@
             if (ov && typeof ov === 'object') {
               const clean = {};
               BSP_SUB_DESIGN_KEYS.forEach((k) => { if (ov[k] !== undefined) clean[k] = ov[k]; });
+              // Avant la 2.4.0 : ces réglages sont ceux du modèle de CET écran, pas de celui du Live.
+              if (clean.preset && clean.modOf == null) { clean.modOf = bspSubtitleModelId(clean); clean.mods = {}; }
               out[id] = clean;
             }
           });
@@ -345,6 +405,7 @@
       if (!s || typeof s !== 'object') return s;
       if (s.image) delete s.image._src;
       if (s.icon) delete s.icon._src;
+      if (s.looks) Object.keys(s.looks).forEach((k) => { if (s.looks[k] && s.looks[k].icon) delete s.looks[k].icon._src; });
       if (s.scene) delete s.scene._src;
       if (s.outputs && typeof s.outputs === 'object') Object.keys(s.outputs).forEach((id) => {
         const o = s.outputs[id]; if (o && o.image) delete o.image._src; if (o && o.scene) delete o.scene._src;
@@ -380,6 +441,7 @@
         if (!s) return;
         if (s.image) add(s.image.ref);
         if (s.icon) add(s.icon.ref);
+        if (s.looks) Object.keys(s.looks).forEach((k) => { const l = s.looks[k]; if (l && l.icon) add(l.icon.ref); });
         if (s.scene) add(s.scene.ref);
         if (s.outputs) Object.keys(s.outputs).forEach((oid) => { const ov = s.outputs[oid] || {}; if (ov.image) add(ov.image.ref); if (ov.scene) add(ov.scene.ref); });
       });
@@ -1449,6 +1511,7 @@
           const ov = {};
           BSP_SUB_DESIGN_KEYS.forEach((k) => { try { ov[k] = JSON.parse(JSON.stringify(sub[k])); } catch (_) { ov[k] = sub[k]; } });
           baseSub.outputs[editOut] = ov;
+          bspSubtitleLookSync(baseSub);
         }
         bspSubtitlesPersist();
         if (rerenderList) bspRenderSubtitleLibrary(); else previewInner();
@@ -1838,6 +1901,7 @@
     function bspSubtitleApplyDesignToAll(baseSub, sub) {
       const design = bspSubtitleDesignClone(sub);
       BSP_SUB_DESIGN_KEYS.forEach((k) => { baseSub[k] = design[k]; });
+      bspSubtitleLookSync(baseSub);
       baseSub.outputs = {};
       bspSubtitleWork = null; bspSubtitlesPersist(); bspRenderSubtitleLibrary();
       bspSubToast(bspSubtitleT('subtitle_apply_all_done', 'Réglages appliqués à tous les écrans'));
@@ -2002,11 +2066,12 @@
       const redo = () => { bspRenderSubtitleLibrary(); ui.commit(false); };
       const note = document.createElement('div');
       note.className = 'bsp-st-note bsp-st-gnote';
-      note.textContent = TR('subtitle_model_hint', "Le modèle, l'emplacement, la taille et l'arrière-plan se règlent pour l'écran choisi dans « Sortie ». Textes et couleurs sont communs à tous les écrans.");
+      note.textContent = TR('subtitle_model_hint', "Le modèle, l'emplacement, la taille et l'arrière-plan se règlent pour l'écran choisi dans « Sortie ». Chaque modèle garde ses propres réglages ; l'arrière-plan et les textes restent les mêmes.");
       ui.mainCol.appendChild(note);
       const gal = document.createElement('div');
       gal.className = 'bsp-st-models';
-      const mini = (id) => bspNormalizeSubtitle(Object.assign(JSON.parse(JSON.stringify(sub)), { preset: Object.assign({}, ps, { id: id }), scale: 1, position: 'bot-left', scene: { type: 'none' }, outputs: {} }));
+      // Vignette : le modèle avec SES réglages, mais cadrée (taille 1, coin fixe, sans fond).
+      const mini = (id) => { const c = JSON.parse(JSON.stringify(sub)); c.outputs = {}; bspSubtitleSetModel(c, id); c.scale = 1; c.position = 'bot-left'; c.scene.type = 'none'; return c; };
       [{ id: 0, name: TR('subtitle_model_classic', 'Classique') }].concat(ltx.list).forEach((m) => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'bsp-st-model' + (m.id === ps.id ? ' is-active' : '');
@@ -2025,7 +2090,7 @@
           b.onmouseleave = () => { clearTimeout(tm); card._ltx.settle(); };
         }
         b.onclick = () => {
-          bspSubtitleGalleryScroll = gal.scrollTop; ps.id = m.id; redo();
+          bspSubtitleGalleryScroll = gal.scrollTop; bspSubtitleSetModel(sub, m.id); redo();
           // Montre tout de suite l'animation choisie dans le grand aperçu.
           const st = (bspStEl('subtitle-editor') || document).querySelector('.bsp-st-stage'), c = st && bspSubtitleCardEl(st);
           if (m.id && c && c._ltx) ltx.play(c, 1);
@@ -2050,9 +2115,15 @@
         pals.appendChild(b);
       });
       grid.appendChild(ui.field(TR('subtitle_model_colors', 'Couleurs (tous les écrans)'), pals, true));
-      [['c1', TR('subtitle_model_c1', 'Forme 1')], ['c2', TR('subtitle_model_c2', 'Forme 2')], ['t1', TR('subtitle_model_t1', 'Texte sur la forme')], ['t2', TR('subtitle_model_t2', 'Texte hors forme')]].filter(([k]) => k !== 'c2' || ltx.list[ps.id - 1].c2).forEach(([k, lbl]) => {
-        grid.appendChild(ui.field(lbl, ui.colorCtl(cur[k], false, (v) => {
+      const mdl = ltx.list[ps.id - 1];
+      // Deux blocs (9, 21, 26) : chacun a sa forme et sa couleur de texte.
+      const duo = [['c1', TR('subtitle_model_duo_c1', 'Forme du texte')], ['t1', TR('subtitle_model_duo_t1', 'Couleur du texte')], ['c2', TR('subtitle_model_duo_c2', 'Forme du libellé')], ['t3', TR('subtitle_model_duo_t3', 'Couleur du libellé')]];
+      if (mdl.duo && ltx.zonesOf(sub).indexOf('x') !== -1) duo.push(['t2', TR('subtitle_field_extra', 'Troisième ligne')]);
+      (mdl.duo ? duo : [['c1', TR('subtitle_model_c1', 'Forme 1')], ['c2', TR('subtitle_model_c2', 'Forme 2')], ['t1', TR('subtitle_model_t1', 'Texte sur la forme')], ['t2', TR('subtitle_model_t2', 'Texte hors forme')]].filter(([k]) => k !== 'c2' || mdl.c2)).forEach(([k, lbl]) => {
+        grid.appendChild(ui.field(lbl, ui.colorCtl(k === 't3' ? ltx.labelColorOf(sub) : cur[k], false, (v) => {
+          const t3 = mdl.duo ? ltx.labelColorOf(sub) : '';
           if (!sub.presetColors.custom) sub.presetColors = Object.assign({}, ltx.model(sub).c, { custom: true });
+          if (t3) sub.presetColors.t3 = t3; // régler le texte ne change plus le libellé
           sub.presetColors[k] = v; orig.classList.remove('is-active'); ui.commit(false);
         })));
       });

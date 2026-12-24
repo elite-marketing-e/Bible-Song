@@ -1,7 +1,8 @@
     // ===== SOUS-TITRES ANIMÉS : 28 MODÈLES (complète subtitles.js) =====
     // Chargé par le panneau ET par BSP_display.html. Un sous-titre utilise un modèle quand
     // `sub.preset.id` vaut 1 à 28 (0 = habillage classique). Emplacement, taille, fond et choix du
-    // modèle sont réglables PAR SORTIE (BSP_SUB_DESIGN_KEYS) ; textes et couleurs sont communs.
+    // modèle sont réglables PAR SORTIE (BSP_SUB_DESIGN_KEYS) ; textes et couleurs sont communs
+    // aux écrans. Chaque modèle garde SES réglages, fond excepté (bspSubtitlePerModel).
     // Chaque modèle = du HTML + des PISTES : [élément, propriété, de, à, début s, durée s, courbe,
     // décalage par lettre]. La SORTIE est le miroir dans le temps de l'entrée, sauf si
     // le modèle fournit les siennes (`o`, modèles 17 à 28).
@@ -99,7 +100,7 @@
       {t:'Bloc qui monte',n:[92,900],two:1,hp:{n:60,r:32},h:d=>`<div class="x-zn x-box x-on1 x-m" data-z="n">${Ln(d.n.slice(0,1))}</div>${d.n.length>1?`<div class="x-zn x-rest" data-z="n">${Ln(d.n.slice(1))}</div>`:''}${ZR(d.r)}`,k:()=>[mv('.x-rest .x-t',up,0,.75),clip('.x-box','t',.1,.7),mv('.x-box .x-t','0px 120%',.24,.8),mv('.x-zr .x-t',up,.34,.65)]},
       {t:'Icône qui tourne',max:1440,h:d=>`<div class="x-iw">${icon(d)}</div><div>${ZN(d.n)}${ZR(d.r)}</div>`,k:()=>[['.x-iw','scale',0,1,0,.8,'out'],['.x-ic','transform','rotate(-120deg)','rotate(0deg)',0,.95,'out'],mv('.x-zn .x-t',up,.14,.75),mv('.x-zr .x-t',up,.34,.65)]},
       {t:'Cadre qui s’ouvre',z:'n',n:[58,900],hp:{n:138},h:d=>`<div class="x-fr"><div class="x-clip8">${ZN(d.n)}</div></div><div class="x-ib">${icon(d)}</div>`,k:e=>{const f=e.querySelector('.x-fr'),w=f.offsetWidth;e.style.width=w+'px';return[['','opacity',0,1,0,.35,'out'],['','translate',(w/2-59)+'px 0px','0px 0px',0,.95,'io'],['.x-fr','width','118px',w+'px',0,.95,'io'],mv('.x-zn .x-t','-115% 0px',.3,.95)]}},
-      {t:'Deux volets',n:[80,900],hp:{n:84,r:92},h:d=>`${ZN(d.n,'x-on1 x-m')}${ZR(d.r,'x-m')}`,k:()=>[clip('.x-zn','t',0,.65),clip('.x-zr','b',.14,.65),mv('.x-zn .x-t','0px 125%',.16,.8),mv('.x-zr .x-t','0px -130%',.32,.7)]},
+      {t:'Deux volets',duo:1,n:[80,900],hp:{n:84,r:92},h:d=>`${ZN(d.n,'x-on1 x-m')}${ZR(d.r,'x-m')}`,k:()=>[clip('.x-zn','t',0,.65),clip('.x-zr','b',.14,.65),mv('.x-zn .x-t','0px 125%',.16,.8),mv('.x-zr .x-t','0px -130%',.32,.7)]},
       {t:'Bandeau qui se replie',hp:{n:60,r:60},h:d=>`<div class="x-bk"></div><div class="x-nm"><div class="x-n2">${ZN(d.n)}</div></div>${ZR(d.r)}`,
        k:e=>{const q=s=>e.querySelector(s),H=q('.x-nm').offsetHeight,r=q('.x-zr'),hb=r?r.offsetHeight+2:14,B=Math.max(H,hb);q('.x-bk').style.height=B+'px';e.style.height=H+hb+4+'px';e.style.minWidth=r?r.offsetWidth+60+'px':'';
        return[clip('.x-bk','b',0,.6),mv('.x-nm .x-t','0px -125%',.06,.65),['.x-bk','clipPath',I.o,`inset(0 0 ${B-hb}px 12px)`,.95,.65,'io'],['.x-n2','translate','0px 0px',`0px ${hb+4}px`,.95,.65,'io'],['.x-n2','color','var(--lx-t1)','var(--lx-t2)',1.17,.16,'io'],mv('.x-zr .x-t',up,1.35,.5)]}},
@@ -144,6 +145,7 @@
       // Texte qui bascule en sortant de derrière sa ligne.
       const sw=(s,y,r,t,d)=>[s,'transform',`translate(0%,${y}%) rotate(${r}deg)`,'translate(0%,0%) rotate(0deg)',t,d,'out',.1];
       const W={c1:'#ffffff',c2:'#141412',t1:'#0b0b0b',t2:'#ffffff'};
+      const W2=Object.assign({},W,{c2:'#ffffff'}); // deux blocs indépendants : c1 = texte, c2 = libellé
       const pousse=(x,t)=>['','translate',`${x}px 0px`,'0px 0px',t,.95,'io'];
       // k = pistes d'ENTRÉE ; o = pistes de SORTIE, écrites elles aussi « du caché vers l'affiché » et
       // jouées à l'envers (comme la sortie miroir des autres modèles).
@@ -160,7 +162,7 @@
       {t:'Écho vers le haut',c:W,n:[88,700],r:[40,700],hp:{n:4,r:40},h:d=>Z('n',d.n,'',[0,-.075])+Z('r',d.r,'x-on1'),
        k:()=>[clip('.x-zr','r',0,1.25),mv(TN,dn,.55,.85),mv(TR,up,.75,.75),['','translate','0px -34px','0px 0px',1.85,.95,'io'],...ecK('.x-zn',0,-.075,1.9,1),...gl('.x-zr',[[2.1,50,104,44,74]]),...gl('.x-zn',[[2.3,-3,18,44,66],[2.45,66,104,42,64]])],
        o:()=>[clip('.x-zr','r',0,.75),mv(TN,up,.2,.5),mv(TR,dn,.3,.45),...ecO('.x-zn',0,-.075)]},
-      {t:'Trois étages',c:W,z:'nxr',n:[80,900],r:[42,700],x:[42,700],hp:{n:40,r:36,x:14},h:d=>Z('n',d.n,'x-on1')+Z('x',d.x,'',[0,.055])+(d.r.length?`<div class="x-dn">${Z('r',d.r,'x-on1')}</div>`:''),
+      {t:'Trois étages',duo:1,c:W2,z:'nxr',n:[80,900],r:[42,700],x:[42,700],hp:{n:40,r:36,x:14},h:d=>Z('n',d.n,'x-on1')+Z('x',d.x,'',[0,.055])+(d.r.length?`<div class="x-dn">${Z('r',d.r,'x-on3')}</div>`:''),
        k:e=>{const x=e.querySelector('.x-zx'),H=x?x.offsetHeight:0;return[clip('.x-zn','l',0,1.3),['.x-zn','translate','80px 0px','0px 0px',0,1.35,'out'],clip('.x-zr','l',.3,1.1),['.x-zr','translate','60px 0px','0px 0px',.3,1.15,'out'],['.x-dn','translate',`0px ${-H}px`,'0px 0px',1.85,.6,'io'],mv(TX,dn,2,.6),...ecK('.x-zx',0,.055,2.2,.75),...gl('.x-zn',[[1.45,10,34,34,58],[1.6,74,103,44,66]]),...gl('.x-zr',[[1.45,-4,50,30,60],[1.72,45,104,36,66]])]},
        o:()=>[clip('.x-zn','l',0,.75),clip('.x-zr','l',0,.7),mv(TX,dn,.4,.4),...ecO('.x-zx',0,.055)]},
       {t:'Étiquette au-dessus',c:W,n:[80,900],r:[54,700],hp:{n:4,r:40},h:d=>Z('r',d.r,'x-on1')+Z('n',d.n),
@@ -180,7 +182,7 @@
        k:e=>{const a=e._a||2.6;return[clip('.x-bb','r',0,1.1),clip('.x-ba','l',.25,1.1),['.x-mn>.x-zn>.x-ln .x-gm .x-l','translate','0px 70%','0px 0px',.55,.5,'out',.06],['.x-mn>.x-zn>.x-ln .x-gm .x-l','opacity',0,1,.55,.45,'out',.06],
         ['.x-ba','transform','rotate(0deg)',`rotate(${a}deg)`,1.75,.8,'io'],['.x-iv','transform','rotate(0deg)',`rotate(${-a}deg)`,1.75,.8,'io'],['.x-bb','transform','rotate(0deg)',`rotate(${a}deg)`,2.05,.85,'io'],...ecK('.x-mn',.05,-.055,1.75,1),...gl('.x-mn',[[1.62,0,20,42,72],[1.8,68,92,40,66],[2.05,40,58,18,40]])]},
        o:()=>[clip('.x-bb','r',0,.75),clip('.x-ba','l',0,.75),['.x-mn','opacity',0,1,.05,.55,'io'],['.x-iv','opacity',0,1,.3,.4,'io'],...ecO('.x-mn',.05,-.055)]},
-      {t:'Centré qui grandit',c:W,n:[80,700],r:[32,700],hp:{n:52,r:52},h:d=>Z('n',d.n,'x-on1')+Z('r',d.r,'x-on1'),
+      {t:'Centré qui grandit',duo:1,c:W2,n:[80,700],r:[32,700],hp:{n:52,r:52},h:d=>Z('n',d.n,'x-on1')+Z('r',d.r,'x-on3'),
        k:()=>[clip('.x-zn','v',0,.95),mv(TN,dn,.65,.7),clip('.x-zr','v',.45,.9),mv(TR,up,.95,.6),['','scale',.91,1,1.95,.95,'io'],...gl('.x-zn',[[1.5,-3,30,24,50],[1.62,62,103,40,64],[1.85,-3,34,30,54],[1.98,56,88,28,60]]),...gl('.x-zr',[[1.75,40,104,30,60]])],
        o:()=>[clip('.x-zn','h',.05,.7),clip('.x-zr','h',0,.75)]},
       {t:'Bloc et socle',c:W,n:[64,700],r:[38,700],hp:{n:170,r:170},h:d=>`<div class="x-bx">${Z('n',d.n,'x-on1')}${d.r.length?`<div class="x-sc">${Z('r',d.r,'x-on2')}<div class="x-cv"></div></div>`:''}</div><i class="x-nb"></i>`,
@@ -212,7 +214,7 @@
 .bsp-ltx.x-p7{display:flex;align-items:center;gap:34px}.bsp-ltx.x-p7 .x-ic{width:120px;height:120px}
 .bsp-ltx.x-p8{--lx-fn:58px;--lx-pn:16px}.bsp-ltx.x-p8 .x-fr{border:6px solid var(--lx-t2);border-radius:26px;overflow:hidden;min-height:118px;display:flex;align-items:center;box-sizing:border-box}.bsp-ltx.x-p8 .x-clip8{margin-left:106px;overflow:hidden;flex:none}.bsp-ltx.x-p8 .x-zn{padding-inline:58px 80px}
 .bsp-ltx.x-p8 .x-ib{position:absolute;left:0;top:0;bottom:0;width:118px;border:6px solid var(--lx-t2);border-radius:26px;display:grid;place-items:center}.bsp-ltx.x-p8 .x-ic{width:72px;height:72px}
-.bsp-ltx.x-p9{--lx-fn:80px;--lx-pn:8px;--lx-pr:5px}.bsp-ltx.x-p9 .x-zn{padding-inline:42px}.bsp-ltx.x-p9 .x-zr{background:var(--lx-c2);color:var(--lx-t1);margin-top:5px;padding-inline:46px}
+.bsp-ltx.x-p9{--lx-fn:80px;--lx-pn:8px;--lx-pr:5px}.bsp-ltx.x-p9 .x-zn{padding-inline:42px}.bsp-ltx.x-p9 .x-zr{background:var(--lx-c2);color:var(--lx-t3);margin-top:5px;padding-inline:46px}
 .bsp-ltx.x-p10{--lx-pn:5px;--lx-pr:3px}.bsp-ltx.x-p10 .x-bk{position:absolute;left:0;right:0;top:0;background:var(--lx-c1)}.bsp-ltx.x-p10 .x-nm{clip-path:inset(0 -60px -900px -60px)}.bsp-ltx.x-p10 .x-zn{padding-inline:30px}.bsp-ltx.x-p10 .x-zr{position:absolute;left:30px;top:0;color:var(--lx-t1)}
 .bsp-ltx.x-p11 .x-tri{position:absolute;left:0;top:0;background:var(--lx-c1);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0}.bsp-ltx.x-p11 .x-txt{position:relative;text-shadow:0 4px 18px #0009}.bsp-ltx.x-p11 .x-ln{padding:0 40px 6px 0}.bsp-ltx.x-p11 .x-zr{margin-left:50px}
 .bsp-ltx.x-p12{--lx-fn:84px;--lx-pn:4px;--lx-pr:3px}.bsp-ltx.x-p12 .x-h{padding-inline:26px}.bsp-ltx.x-p12{--lx-fr:32px}.bsp-ltx.x-p12 .x-zr{padding-inline:26px;margin-bottom:6px}.bsp-ltx.x-p12 .x-h+.x-h{margin-top:10px}
@@ -223,7 +225,7 @@
 .bsp-ltx.x-p16{--lx-fn:72px;padding-left:220px}.bsp-ltx.x-p16 .x-o{position:absolute;left:70px;width:84px;height:84px;border-radius:50%;background:var(--lx-c1)}.bsp-ltx.x-p16 .x-rot{position:absolute;left:112px;width:0;height:0}.bsp-ltx.x-p16 .x-rot i{position:absolute;background:var(--lx-c1)}.bsp-ltx.x-p16 .x-zr{padding-left:6px;margin-top:12px}
 .bsp-ltx.x-ech .x-t{position:relative}.bsp-ltx .x-gm,.bsp-ltx .x-ol,.bsp-ltx .x-fl{display:inline-block;position:relative}.bsp-ltx .x-gc{position:absolute;left:0;top:0;opacity:0}.bsp-ltx .x-ol{position:absolute;left:0;top:0;color:transparent;-webkit-text-stroke:.028em var(--lx-t2)}
 .bsp-ltx .x-ec{position:absolute;inset:0;pointer-events:none}.bsp-ltx .x-e{position:absolute;inset:0;padding:inherit;color:transparent;-webkit-text-stroke:.012em var(--lx-t2)}.bsp-ltx .x-ec,.bsp-ltx .x-e{padding:inherit}.bsp-ltx .x-ec .x-ln{overflow:visible}
-.bsp-ltx.x-ech .x-zn,.bsp-ltx.x-ech .x-zr,.bsp-ltx.x-ech .x-zx{position:relative;line-height:1.16;color:var(--lx-t2)}.bsp-ltx.x-ech>.x-zn,.bsp-ltx.x-ech .x-tx>.x-zn{max-width:none}.bsp-ltx.x-ech .x-on1,.bsp-ltx.x-ech .x-on1 .x-zn,.bsp-ltx.x-ech .x-on1 .x-zr{color:var(--lx-t1)}.bsp-ltx.x-ech .x-z-n>.x-ln{position:relative}.bsp-ltx.x-ech .x-zx{padding-top:calc(6px + var(--lx-hx));padding-bottom:calc(4px + var(--lx-hx))}
+.bsp-ltx.x-ech .x-zn,.bsp-ltx.x-ech .x-zr,.bsp-ltx.x-ech .x-zx{position:relative;line-height:1.16;color:var(--lx-t2)}.bsp-ltx.x-ech>.x-zn,.bsp-ltx.x-ech .x-tx>.x-zn{max-width:none}.bsp-ltx.x-ech .x-on1,.bsp-ltx.x-ech .x-on1 .x-zn,.bsp-ltx.x-ech .x-on1 .x-zr{color:var(--lx-t1)}.bsp-ltx.x-ech .x-on3{background:var(--lx-c2);color:var(--lx-t3)}.bsp-ltx.x-ech .x-z-n>.x-ln{position:relative}.bsp-ltx.x-ech .x-zx{padding-top:calc(6px + var(--lx-hx));padding-bottom:calc(4px + var(--lx-hx))}
 .bsp-ltx.x-p17{--lx-fr:46px;--lx-pn:3px;--lx-pr:4px}.bsp-ltx.x-p17 .x-zn{padding-inline:18px}.bsp-ltx.x-p17 .x-zr{padding-inline:0 6px}
 .bsp-ltx.x-p18{--lx-fn:84px;--lx-fr:60px;padding-left:66px}.bsp-ltx.x-p18 .x-br{position:absolute;left:0;top:6px;bottom:4px;width:32px;background:var(--lx-c1);transform-origin:50% 0}.bsp-ltx.x-p18 .x-zn{line-height:1.12}.bsp-ltx.x-p18 .x-t{transform-origin:0 100%}.bsp-ltx.x-p18 .x-zr .x-t{transform-origin:0 0}
 .bsp-ltx.x-p19{--lx-fn:80px;--lx-fr:50px}.bsp-ltx.x-p19 .x-pd{padding:22px 90px 20px 50px}.bsp-ltx.x-p19 .x-bs{position:relative}.bsp-ltx.x-p19 .x-dk,.bsp-ltx.x-p19 .x-ov{position:absolute;inset:0}.bsp-ltx.x-p19 .x-dk{background:var(--lx-c2)}.bsp-ltx.x-p19 .x-t{transform-origin:0 100%}.bsp-ltx.x-p19 .x-zr .x-t{transform-origin:0 0}.bsp-ltx.x-p19 .x-zn,.bsp-ltx.x-p19 .x-zr{line-height:1.12}
@@ -247,6 +249,10 @@
       const model = (sub) => P[((sub && sub.preset && sub.preset.id) || 0) - 1] || null;
       const colorsOf = (sub) => (sub.presetColors && sub.presetColors.custom) ? sub.presetColors : model(sub).c;
       // L'icône a SA couleur : elle ne suit jamais la Forme 2. Par défaut, celle du texte voisin.
+      // Modèles à deux blocs (9, 21, 26) : couleur du libellé. Pas choisie = celle du texte si elle se
+      // lit sur le bloc du libellé, sinon noir ou blanc.
+      const lum = (h) => { const n = parseInt(String(h).slice(1, 7), 16), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255); };
+      const labelColorOf = (sub) => { const c = colorsOf(sub); if (c.t3) return c.t3; const a = lum(c.t1), b = lum(c.c2); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 3 ? c.t1 : b > 0.18 ? '#0b0b0b' : '#ffffff'; };
       const iconColorOf = (sub) => (sub.icon && sub.icon.color) || (model(sub) === P[12] ? colorsOf(sub).t1 : colorsOf(sub).t2);
       const zonesOf = (sub) => model(sub) ? (model(sub).z || 'nr') : '';
       // Graisse et italique d'une zone : le choix de l'utilisateur, sinon ceux du modèle.
@@ -271,6 +277,7 @@
         e.className = 'bsp-ltx x-p' + (P.indexOf(p) + 1) + (p.o ? ' x-ech' : '');
         e.style.cssText = '';
         const c = colorsOf(sub); ['c1', 'c2', 't1', 't2'].forEach((k) => e.style.setProperty('--lx-' + k, c[k]));
+        if (p.duo) e.style.setProperty('--lx-t3', labelColorOf(sub));
         e.style.setProperty('--lx-ic', iconColorOf(sub));
         e.style.setProperty('--lx-is', (sub.icon && sub.icon.size) || 1);
         e.style.setProperty('--lx-o', o.origin);
@@ -389,5 +396,5 @@
         return { inMs: Math.round(end * 1000 * sub.preset.inMul), outMs: Math.round(outEnd * 1000 * sub.preset.outMul), base: end, outBase: outEnd };
       }
 
-      window.bspLtx = { list: P.map((p, i) => ({ id: i + 1, name: p.t, colors: p.c, icon: [6, 7, 12].indexOf(i) !== -1, c2: [0, 8, 12, 13, 14, 18, 22, 26].indexOf(i) !== -1 })), icons: PK, iconSvg: svg, iconColorOf, zonesOf, fmtOf, eases: Object.keys(STY).map((k) => [k, STY[k].t]), curves: STY, mirror: mir, card, play, times, colorsOf, model };
+      window.bspLtx = { list: P.map((p, i) => ({ id: i + 1, name: p.t, colors: p.c, icon: [6, 7, 12].indexOf(i) !== -1, c2: [0, 8, 12, 13, 14, 18, 20, 22, 25, 26].indexOf(i) !== -1, duo: !!p.duo })), icons: PK, iconSvg: svg, iconColorOf, labelColorOf, zonesOf, fmtOf, eases: Object.keys(STY).map((k) => [k, STY[k].t]), curves: STY, mirror: mir, card, play, times, colorsOf, model };
     })();
