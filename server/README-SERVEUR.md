@@ -25,6 +25,10 @@ pas d'un lancement à l'autre (il est gardé dans
 `bsp-server-config.json` ; supprimez ce fichier pour en générer un
 nouveau).
 
+Avec l'**application installée**, ce fichier, le certificat HTTPS et les
+images sont dans `%APPDATA%\EEAM_BibleSong Pro\server` : ils sont propres
+à chaque PC, gardés lors des mises à jour, et jamais dans l'installeur.
+
 ## Appairage strict
 
 Chaque connexion doit présenter le code d'appairage affiché au

@@ -30,7 +30,7 @@ const crypto = require('crypto');
 const os = require('os');
 
 // ── Configuration ───────────────────────────────────────────────────
-// Persistée à côté du script ; le code d'appairage est généré au
+// Persistée dans STATE_DIR ; le code d'appairage est généré au
 // premier lancement et réutilisé ensuite (lien « unique réutilisable »).
 
 // --http=NNNN --ws=NNNN --config=CHEMIN permettent de lancer une seconde
@@ -40,7 +40,13 @@ function argValue(name) {
   return hit ? hit.slice(name.length + 3) : '';
 }
 
-const CONFIG_PATH = argValue('config') || path.join(__dirname, 'bsp-server-config.json');
+// Fichiers propres à CE PC (code d'appairage, certificat HTTPS, images téléversées). L'app
+// installée passe --data=<dossier utilisateur> : ils y survivent aux mises à jour, qui effacent
+// le dossier d'installation, et ne sont JAMAIS mis dans l'installeur (voir build.files).
+// Lancé par start-server.bat (sans --data) : à côté du script, comme avant.
+const STATE_DIR = argValue('data') ? path.join(argValue('data'), 'server') : __dirname;
+try { fs.mkdirSync(STATE_DIR, { recursive: true }); } catch (_) {}
+const CONFIG_PATH = argValue('config') || path.join(STATE_DIR, 'bsp-server-config.json');
 const PROJECT_ROOT = path.join(__dirname, '..');
 
 // Version applicative lue depuis package.json — exposée par /api/info pour que le panneau
@@ -72,19 +78,21 @@ function loadConfig() {
 const config = loadConfig();
 
 // ── TLS (HTTPS + WSS) ───────────────────────────────────────────────
-// Si des certificats existent dans server/certs/, on sert en HTTPS + WSS.
+// Si des certificats existent (STATE_DIR/certs, sinon server/certs), on sert en HTTPS + WSS.
 // C'est ce qui débloque, côté navigateur, la détection multi-écrans et le
 // positionnement de la fenêtre de projection (APIs qui exigent un contexte
 // sécurisé), et permet aux appareils distants (IP LAN) d'en profiter aussi.
 // Sans certificats : repli HTTP + WS, exactement comme avant.
 // Générer les certificats : double-clic sur server/make-cert.bat (mkcert).
-const CERT_DIR = argValue('certs') || path.join(__dirname, 'certs');
+const CERT_DIRS = argValue('certs') ? [argValue('certs')] : [path.join(STATE_DIR, 'certs'), path.join(__dirname, 'certs')];
 function loadTls() {
-  try {
-    const cert = fs.readFileSync(path.join(CERT_DIR, 'cert.pem'));
-    const key = fs.readFileSync(path.join(CERT_DIR, 'key.pem'));
-    if (cert && key && cert.length && key.length) return { cert, key };
-  } catch (_) {}
+  for (const dir of CERT_DIRS) {
+    try {
+      const cert = fs.readFileSync(path.join(dir, 'cert.pem'));
+      const key = fs.readFileSync(path.join(dir, 'key.pem'));
+      if (cert.length && key.length) return { cert, key };
+    } catch (_) {}
+  }
   return null;
 }
 const tlsOptions = loadTls();
@@ -151,7 +159,7 @@ const MIME = {
 // référencent ensuite /media/<id> au lieu d'un data URL de plusieurs Mo —
 // chaque affichage télécharge le fichier UNE fois puis le garde en cache.
 
-const MEDIA_DIR = path.join(__dirname, 'media-cache');
+const MEDIA_DIR = path.join(STATE_DIR, 'media-cache');
 try { fs.mkdirSync(MEDIA_DIR, { recursive: true }); } catch (_) {}
 
 const EXT_BY_MIME = {
@@ -308,6 +316,9 @@ function bspRequestHandler(req, res) {
     : urlPath;
   const full = path.join(PROJECT_ROOT, rel);
   if (!full.startsWith(path.resolve(PROJECT_ROOT))) { res.writeHead(403); res.end('Forbidden'); return; }
+  // Le dossier du serveur (code d'appairage, clé HTTPS) n'est jamais servi au réseau.
+  const top = path.relative(PROJECT_ROOT, full).split(path.sep)[0].toLowerCase().replace(/[. ]+$/, '');
+  if (top === 'server' || top.startsWith('server:') || top.startsWith('.') || /~\d/.test(top)) { res.writeHead(403); res.end('Forbidden'); return; }
   fs.readFile(full, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found: ' + rel); return; }
     res.writeHead(200, {

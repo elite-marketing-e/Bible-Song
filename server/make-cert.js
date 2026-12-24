@@ -2,7 +2,8 @@
 /*
  * Bible Song Pro — génération du certificat HTTPS local (mkcert)
  * -------------------------------------------------------------------
- * Crée server/certs/{cert.pem,key.pem} couvrant localhost, 127.0.0.1,
+ * Crée certs/{cert.pem,key.pem} (dossier utilisateur pour l'app installée,
+ * server/certs sinon) couvrant localhost, 127.0.0.1,
  * le nom de la machine et toutes les IP LAN actuelles. Une fois les
  * certificats présents, bsp-server.js sert en HTTPS + WSS — ce qui
  * débloque, côté navigateur, la détection multi-écrans et le
@@ -23,7 +24,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const CERT_DIR = path.join(__dirname, 'certs');
+// App installée (…/resources/app/server) : dans le dossier utilisateur, là où le serveur les lit et
+// où les mises à jour ne les effacent pas.
+const INSTALLED = /[\\/]resources[\\/]app[\\/]server$/i.test(__dirname) && process.env.APPDATA;
+const CERT_DIR = INSTALLED ? path.join(process.env.APPDATA, 'EEAM_BibleSong Pro', 'server', 'certs') : path.join(__dirname, 'certs');
 
 function lanIps() {
   const out = [];
@@ -111,7 +115,7 @@ try {
 }
 
 console.log('\n  ✔ Certificats écrits dans : ' + CERT_DIR);
-console.log('    Relancez start-server.bat — le serveur passera en HTTPS + WSS.');
+console.log('    Relancez ' + (INSTALLED ? 'l\'application' : 'start-server.bat') + ' — le serveur passera en HTTPS + WSS.');
 console.log('    Sur chaque appareil DISTANT (autre PC, écran, téléphone), installez');
 console.log('    aussi la CA racine mkcert pour éviter tout avertissement — voir');
 console.log('    README-SERVEUR.md, section « HTTPS ».\n');

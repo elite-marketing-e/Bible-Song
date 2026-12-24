@@ -35,6 +35,9 @@
       "electron/**/*",
       "server/**/*",
       "!server/slides-cache/**",
+      "!server/certs/**",
+      "!server/media-cache/**",
+      "!server/bsp-server-config.json",
       "js/**/*",
       "css/**/*",
       "assets/**/*",
@@ -45,12 +48,6 @@
       "Bible Song Pro panel.html",
       "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
       "!**/{.DS_Store,.git,.gitignore}"
-    ],
-    "extraResources": [
-      {
-        "from": "saved configurations",
-        "to": "saved configurations"
-      }
     ],
     "win": {
       "icon": "build/icon.ico",

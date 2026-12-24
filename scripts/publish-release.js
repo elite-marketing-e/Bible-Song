@@ -41,6 +41,11 @@ step(`Release ${tag} — vérification de dist/`);
 const yml = fs.readFileSync(latest, 'utf8');
 const ymlVersion = (yml.match(/^version:\s*(.+)$/m) || [])[1];
 if ((ymlVersion || '').trim() !== version) fail(`dist/latest.yml est pour la version ${ymlVersion}, pas ${version}. Relancez « npm run dist ».`);
+// Fichiers propres à ce PC : jamais dans un installeur public (voir build.files de package.json).
+const res = path.join(dist, 'win-unpacked', 'resources');
+if (!fs.existsSync(path.join(res, 'app', 'server'))) fail('dist/win-unpacked est absent : impossible de contrôler le contenu. Relancez « npm run dist ».');
+const perso = ['app/server/certs', 'app/server/media-cache', 'app/server/slides-cache', 'app/server/bsp-server-config.json', 'saved configurations'].filter((f) => fs.existsSync(path.join(res, f)));
+if (perso.length) fail(`L'installeur contient des fichiers personnels : ${perso.join(', ')}.\n  Relancez « npm run dist » avec le package.json à jour.`);
 const auth = gh(['auth', 'status']);
 if (auth.status !== 0) fail('GitHub CLI n\'est pas connecté. Lancez « gh auth login » puis recommencez.');
 console.log(`  ✓ 3 fichiers présents, latest.yml = ${version}, gh connecté`);
