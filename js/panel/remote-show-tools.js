@@ -18,6 +18,10 @@
       return randomSix.slice(0, REMOTE_SHOW_PAIR_CODE_LENGTH);
     }
 
+    // Code réellement exigé par le serveur, lu dans /api/info (donné aux panneaux de CE PC seulement).
+    // Il passe avant tout : un code mémorisé ou dans l'adresse peut dater d'un ancien serveur.
+    let bspServerPairCode = '';
+
     function ensureRemoteShowCredentials() {
       const pairCodeInput = document.getElementById('remote-show-pair-code');
       if (!pairCodeInput) return;
@@ -26,7 +30,7 @@
       // already paired instead of being kicked in a loop by the strict relay.
       let urlCode = '';
       try { urlCode = normalizePairCode(new URLSearchParams(window.location.search).get('pair') || ''); } catch (_) {}
-      let code = urlCode || normalizePairCode(pairCodeInput.value);
+      let code = bspServerPairCode || urlCode || normalizePairCode(pairCodeInput.value);
       if (!code) code = generatePairCode();
       pairCodeInput.value = code;
       remoteShowSessionId = `session_${code.toLowerCase()}`;
@@ -135,7 +139,9 @@
         if (info.pairCode) {
           const norm = normalizePairCode(String(info.pairCode));
           const codeInput = document.getElementById('remote-show-pair-code');
-          if (norm && codeInput && normalizePairCode(codeInput.value) !== norm) {
+          const old = codeInput ? getRemoteShowPairCode() : '';
+          if (norm) bspServerPairCode = norm;
+          if (norm && codeInput && old !== norm) {
             codeInput.value = norm;
             remoteShowSessionId = `session_${norm.toLowerCase()}`;
             changed = true;
@@ -840,6 +846,7 @@
         // reproduirait le rejet en boucle — on s'arrête et on le dit à l'opérateur.
         if (event && event.code === 4401) {
           setRemoteShowConnectionState('error', 'Pairing code rejected by server — enter the code shown in the server window');
+          bspRefreshServerLanIps(); // même PC : reprend le bon code et se reconnecte s'il a changé
           return;
         }
         if (shouldKeepRelayConnected()) {

@@ -12,7 +12,7 @@
     Object.assign(I18N.en, {
       ui_tab_slides: 'Slides', slides_import: '+ Import a PPTX or PDF', slides_import_hint: 'or drop the file here', slides_import_short: 'Import',
       slides_empty_title: 'No document yet', slides_empty_text: 'Import a PowerPoint or a PDF: it stays in this list, ready to project.',
-      slides_pick: 'Choose a document on the left.', slides_no_server: 'The slide reader needs the app’s server. Open the panel from the EEAM_BibleSong Pro app.',
+      slides_pick: 'Choose a document on the left.', slides_bad_pair: 'The server refused the pairing code. Open the panel with the new link shown on the main PC.', slides_no_server: 'The slide reader needs the app’s server. Open the panel from the EEAM_BibleSong Pro app.',
       slides_count: '{n} slides', slides_count_1: '1 slide', slides_pages: '{n} pages', slides_pages_1: '1 page', slides_converting: 'Preparing the slides…', slides_uploading: 'Importing… {n} %',
       slides_bad_type: 'This file is not a PPTX or a PDF.', slides_too_large: 'This file is too large (500 MB maximum).', slides_import_failed: 'The import failed. Try again.',
       slides_err_noppt: 'PowerPoint is not installed on this PC, so this file cannot be converted. Save it as a PDF, then import the PDF.', slides_err_convert: 'This document could not be converted. It may be protected by a password or damaged.', slides_err_reload: 'The last version could not be read. The previous one is still shown.', slides_retry: 'Try again',
@@ -29,7 +29,7 @@
     Object.assign(I18N.fr, {
       ui_tab_slides: 'Diapos', slides_import: '+ Importer un PPTX ou un PDF', slides_import_hint: 'ou glisse le fichier ici', slides_import_short: 'Importer',
       slides_empty_title: 'Aucun document', slides_empty_text: 'Importe un PowerPoint ou un PDF : il reste dans cette liste, prêt à projeter.',
-      slides_pick: 'Choisis un document à gauche.', slides_no_server: 'Le lecteur de diapos a besoin du serveur de l’app. Ouvre le panneau depuis l’application EEAM_BibleSong Pro.',
+      slides_pick: 'Choisis un document à gauche.', slides_bad_pair: 'Le serveur a refusé le code d’appairage. Ouvre le panneau avec le nouveau lien affiché sur le PC principal.', slides_no_server: 'Le lecteur de diapos a besoin du serveur de l’app. Ouvre le panneau depuis l’application EEAM_BibleSong Pro.',
       slides_count: '{n} diapos', slides_count_1: '1 diapo', slides_pages: '{n} pages', slides_pages_1: '1 page', slides_converting: 'Préparation des diapos…', slides_uploading: 'Import… {n} %',
       slides_bad_type: 'Ce fichier n’est ni un PPTX ni un PDF.', slides_too_large: 'Ce fichier est trop lourd (500 Mo maximum).', slides_import_failed: 'L’import a échoué. Réessaie.',
       slides_err_noppt: 'PowerPoint n’est pas installé sur ce PC : ce fichier ne peut pas être converti. Enregistre-le en PDF, puis importe le PDF.', slides_err_convert: 'Ce document n’a pas pu être converti. Il est peut-être protégé par un mot de passe ou abîmé.', slides_err_reload: 'La dernière version n’a pas pu être lue. La précédente reste affichée.', slides_retry: 'Réessayer',
@@ -91,9 +91,16 @@
       const api = (p, q) => base() + '/api/slides' + (p || '') + '?pair=' + pair() + (q || '');
       const fileUrl = (d, kind, f) => `/slides/${d.id}/${kind}/${f}`;
       const pic = (d, f) => (base() || '') + fileUrl(d, 'img', f);
+      /** Code refusé : relit celui du serveur. Vrai s'il a changé (on peut réessayer). */
+      async function freshPair() {
+        const old = pair();
+        if (typeof bspRefreshServerLanIps === 'function') await bspRefreshServerLanIps();
+        return pair() !== old;
+      }
       async function call(p, opts) {
         if (base() == null) throw Object.assign(new Error('offline'), { code: 'offline' });
-        const r = await fetch(api(p), Object.assign({ cache: 'no-store' }, opts));
+        let r = await fetch(api(p), Object.assign({ cache: 'no-store' }, opts));
+        if (r.status === 401 && await freshPair()) r = await fetch(api(p), Object.assign({ cache: 'no-store' }, opts));
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw Object.assign(new Error(j.error || r.status), { code: j.error });
         return j;
@@ -336,7 +343,8 @@
           if (!SL.cur && SL.tab && r.decks.length) { SL.cur = r.decks[0].id; if (r.decks[0].status === 'ready') await loadDeck(SL.cur); }
           if (moved) { render(); refreshSetlist(); }
         } catch (e) {
-          if (!SL.loaded && !SL.offline) { SL.offline = true; render(); }
+          const why = e && e.code === 'pair' ? 'pair' : 'server';
+          if (!SL.loaded && SL.offline !== why) { SL.offline = why; render(); }
         }
         polling = false;
         clearTimeout(timer);
@@ -352,18 +360,22 @@
           if (f.size > 500 * 1048576) { toast(t('slides_too_large')); next(); return; }
           if (base() == null) { toast(t('slides_no_server')); return; }
           // XMLHttpRequest : le seul moyen simple d'avoir la progression de l'envoi.
+          const send = (again) => {
           const x = new XMLHttpRequest();
           SL.upload = { name: f.name, pct: 0 }; render();
           x.upload.onprogress = (e) => { if (e.lengthComputable) { SL.upload.pct = Math.round(e.loaded / e.total * 100); const o = $('bsp-sl-up'); if (o) o.textContent = T('slides_uploading', { n: SL.upload.pct }); } };
-          x.onloadend = () => {
+          x.onloadend = async () => {
+            if ((x.status === 401 || !x.status) && !again && await freshPair()) { send(true); return; }
             SL.upload = null;
             let j = {}; try { j = JSON.parse(x.responseText); } catch (_) {}
             if (x.status === 200) { SL.cur = j.id; SL.decks.unshift(j); if (SL.tab) openWorkspace(); }
-            else toast(t(['type', 'content'].includes(j.error) ? 'slides_bad_type' : j.error === 'too-large' ? 'slides_too_large' : 'slides_import_failed'));
+            else toast(t(['type', 'content'].includes(j.error) ? 'slides_bad_type' : j.error === 'too-large' ? 'slides_too_large' : j.error === 'pair' ? 'slides_bad_pair' : 'slides_import_failed'));
             render(); poll(); next();
           };
           x.open('POST', api('', '&name=' + encodeURIComponent(f.name)));
           x.send(f);
+          };
+          send(false);
         };
         next();
       }
@@ -677,7 +689,7 @@
         shownSig = screensSig();
         const out = [];
         const sum = SL.decks.find((x) => x.id === SL.cur), d = deck();
-        if (base() == null || SL.offline) out.push(message('', t('slides_no_server')));
+        if (base() == null || SL.offline) out.push(message('', t(SL.offline === 'pair' ? 'slides_bad_pair' : 'slides_no_server')));
         else if (!SL.decks.length && SL.loaded) out.push(message(t('slides_empty_title'), t('slides_empty_text'), btn(t('slides_import_short'), pickFile, 'ok')));
         else if (!sum) out.push(message('', SL.loaded ? t('slides_pick') : ''));
         else if (sum.status === 'error') out.push(message(sum.name, t(sum.error === 'no-powerpoint' ? 'slides_err_noppt' : 'slides_err_convert'),

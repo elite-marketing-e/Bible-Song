@@ -1119,6 +1119,8 @@
       syncRemoteShowHostMode();
       updateRemoteShowDetails();
       connectRelay();
+      // Le code mémorisé peut être périmé (nouvelle installation) : prend celui du serveur.
+      bspRefreshServerLanIps();
       restoreVmixSettingsUi();
       applyHostModeUi();
       handleDualFontOverrideState({ suppressLiveUpdate: true });
