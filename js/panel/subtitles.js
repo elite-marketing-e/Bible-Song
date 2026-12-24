@@ -148,14 +148,14 @@
         type,
         label: (raw.label != null) ? String(raw.label) : bspSubtitleTypeLabel(type),
         value: (raw.value != null) ? String(raw.value) : '',
-        // 3e ligne (modèle « Trois bandeaux ») et sortie automatique : communes à toutes les sorties.
+        // 3e ligne (modèles 1 et 21) et sortie automatique : communes à toutes les sorties.
         extra: (raw.extra != null) ? String(raw.extra) : '',
         autoHideSec: bspSubNum(raw.autoHideSec, 0, 600, 0),
-        // MODÈLE ANIMÉ (subtitle-presets.js) : 0 = habillage classique, 1 à 16 = modèle. Réglable par
+        // MODÈLE ANIMÉ (subtitle-presets.js) : 0 = habillage classique, 1 à 28 = modèle. Réglable par
         // sortie. Les couleurs du modèle sont COMMUNES (custom:false = couleurs d'origine).
         preset: (function () { const q = (raw.preset && typeof raw.preset === 'object') ? raw.preset : {};
           const ease = (v) => BSP_SUB_EASES.indexOf(v) !== -1 ? v : 'cine';
-          return { id: Math.round(bspSubNum(q.id, 0, 16, 0)), easeIn: ease(q.easeIn), easeOut: ease(q.easeOut),
+          return { id: Math.round(bspSubNum(q.id, 0, 28, 0)), easeIn: ease(q.easeIn), easeOut: ease(q.easeOut),
                    inMul: bspSubNum(q.inMul, 0.3, 3, 1), outMul: bspSubNum(q.outMul, 0.3, 3, 1) }; })(),
         presetColors: (function () { const q = (raw.presetColors && typeof raw.presetColors === 'object') ? raw.presetColors : {};
           const hex = (v, d) => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(v || '')) ? String(v) : d;
@@ -1463,7 +1463,7 @@
       grid.appendChild(field(bspSubtitleT('subtitle_field_value', 'Texte'), textarea(sub.value, bspSubtitleT('subtitle_value_ph', 'Texte…'), (v) => { sub.value = v; commit(false); }), true));
 
       const ps = sub.preset, ltx = window.bspLtx, isLt = !!(ps.id && ltx);
-      if (isLt && ps.id === 1) grid.appendChild(field(bspSubtitleT('subtitle_field_extra', 'Troisième ligne'), textInput(sub.extra, bspSubtitleT('subtitle_field_extra_ph', 'Culte du dimanche…'), (v) => { sub.extra = v; commit(false); }), true));
+      if (isLt && ltx.zonesOf(sub).indexOf('x') !== -1) grid.appendChild(field(bspSubtitleT('subtitle_field_extra', 'Troisième ligne'), textInput(sub.extra, bspSubtitleT('subtitle_field_extra_ph', 'Culte du dimanche…'), (v) => { sub.extra = v; commit(false); }), true));
       grid.appendChild(field(bspSubtitleT('subtitle_autohide', 'Sortie automatique'), selectCtl(
         [['0', bspSubtitleT('subtitle_autohide_no', 'Non, au clic')]].concat([3, 5, 10, 15, 30].map((n) => [String(n), bspSubtitleT('subtitle_autohide_after', 'Après') + ' ' + n + ' s'])),
         String(sub.autoHideSec || 0), (v) => { sub.autoHideSec = Number(v); commit(false); })));
@@ -1994,7 +1994,7 @@
       grid.appendChild(ui.field(ic.mode === 'logo' ? TR('subtitle_logo_size', 'Taille du logo') : TR('subtitle_icon_size', "Taille de l'icône"), ui.numRow(Math.round(ic.size * 100), 50, 130, 5, ' %', (n) => { ic.size = n / 100; ui.commit(false); }), true));
     }
 
-    // Section « Modèle animé » de l'éditeur. La galerie montre les 16 modèles avec les vrais textes.
+    // Section « Modèle animé » de l'éditeur. La galerie montre les 28 modèles avec les vrais textes.
     const BSP_SUB_PALETTES = [['#d4a017', '#ffffff', '#1b1b1b', '#ffffff'], ['#1f6feb', '#ffffff', '#ffffff', '#ffffff'], ['#c62839', '#ffffff', '#ffffff', '#ffffff'], ['#0f8a5f', '#f4e7b0', '#ffffff', '#ffffff'], ['#ffffff', '#e0a526', '#1b1b1b', '#ffffff'], ['#e9632b', '#23314f', '#ffffff', '#ffffff']];
     let bspSubtitleGalleryScroll = 0;
     function bspSubtitleModelSection(grid, sub, ui) {
@@ -2071,9 +2071,9 @@
       grid.appendChild(ui.field(TR('subtitle_model_ease_in', "Courbe d'entrée"), ui.selectCtl(eases, ps.easeIn, (v) => { ps.easeIn = v; draw(); ui.commit(false); show(1); })));
       grid.appendChild(ui.field(TR('subtitle_model_ease_out', 'Courbe de sortie'), ui.selectCtl(eases, ps.easeOut, (v) => { ps.easeOut = v; draw(); ui.commit(false); show(-1); })));
       grid.appendChild(svg);
-      const base = ltx.times(sub).base, sec = (m) => Math.round(base * m * 10) / 10;
+      const tms = ltx.times(sub), base = tms.base, outBase = tms.outBase, sec = (m, b = base) => Math.round(b * m * 10) / 10;
       grid.appendChild(ui.field(TR('subtitle_model_in', "Durée d'entrée"), ui.numRow(sec(ps.inMul), sec(0.4), sec(2.5), 0.1, ' s', (n) => { ps.inMul = n / base; ui.commit(false); })));
-      grid.appendChild(ui.field(TR('subtitle_model_out', 'Durée de sortie'), ui.numRow(sec(ps.outMul), sec(0.4), sec(2.5), 0.1, ' s', (n) => { ps.outMul = n / base; ui.commit(false); })));
+      grid.appendChild(ui.field(TR('subtitle_model_out', 'Durée de sortie'), ui.numRow(sec(ps.outMul, outBase), sec(0.4, outBase), sec(2.5, outBase), 0.1, ' s', (n) => { ps.outMul = n / outBase; ui.commit(false); })));
       const all = document.createElement('button'); all.type = 'button'; all.className = 'bsp-st-btn'; all.style.gridColumn = '1/-1'; all.style.justifySelf = 'start';
       all.textContent = TR('subtitle_apply_all', 'Appliquer ces réglages à tous les écrans');
       all.onclick = ui.applyAll;

@@ -21,7 +21,7 @@
       slides_view_one: 'Slide', slides_view_grid: 'Grid', slides_prev: 'Previous slide', slides_next: 'Next slide', slides_fade: 'Fade', slides_none: 'None', slides_size: 'Size',
       slides_live_all: 'Live: all screens', slides_live_on: 'Live: {names}', slides_preview: 'Preview, not projected yet', slides_next_one: 'Next slide', slides_end: 'End', slides_all_slides: 'All slides: click to go there', slides_all_live: 'All slides: click to show, click again to empty the screen',
       slides_off: 'Screen empty: click the slide again to bring it back', slides_grid_live: 'A click shows the slide, a second click on it empties the screen.', slides_grid_pick: 'A click chooses the slide, a double-click opens it large.', slides_grid_drag: 'Drag to change the order.', slides_hidden: 'hidden', slides_video: 'video', slides_audio: 'sound',
-      slides_media_video: 'Video on this slide', slides_media_audio: 'Sound on this slide', slides_play: 'Play', slides_pause: 'Pause', slides_position: 'Position', slides_volume: 'Volume', slides_sound_on: 'Sound on', slides_warn_format: '“{name}”: this format cannot be played here (WMV, AVI, WMA…). In PowerPoint, replace it with an MP4 or MP3.', slides_warn_missing: '“{name}”: file not found. In PowerPoint, insert the file into the presentation instead of linking to it.', slides_warn_online: '“{name}”: online video, not playable here.',
+      slides_media_video: 'Video on this slide', slides_media_audio: 'Sound on this slide', slides_loop: 'Loop', slides_loop_tip: 'Play again and again', slides_play: 'Play', slides_pause: 'Pause', slides_position: 'Position', slides_volume: 'Volume', slides_sound_on: 'Sound on', slides_warn_format: '“{name}”: this format cannot be played here (WMV, AVI, WMA…). In PowerPoint, replace it with an MP4 or MP3.', slides_warn_missing: '“{name}”: file not found. In PowerPoint, insert the file into the presentation instead of linking to it.', slides_warn_online: '“{name}”: online video, not playable here.',
       slides_edit_live: 'Editing slide {n}. The screens keep the old version until you save.', slides_edit_hint: 'Editing slide {n}. Click a text to write, pull the handles to resize it.', slides_edit_none: 'This slide has no editable text. Add one, or open it in PowerPoint.', slides_add_text: '+ Text', slides_new_text: 'New text', slides_smaller: 'Smaller text', slides_bigger: 'Larger text', slides_center: 'Centre', slides_remove_text: 'Delete', slides_undo: 'Undo', slides_discard: 'Discard', slides_save: 'Save', slides_saving: 'Saving…', slides_saved: 'Slide saved', slides_move: 'Move (arrow keys)', slides_text: 'Text',
       slides_locked: 'This document is open in PowerPoint. Close it there, then save again.', slides_changed: 'This document was just changed in PowerPoint. Discard your changes here, then start again on the new version.', slides_save_failed: 'The changes could not be saved.',
       slides_screens: 'What each screen shows right now', slides_clear_all: 'Clear everything', slides_nothing: 'Nothing', slides_song: 'Song', slides_verse: 'Verse', slides_subtitle: 'Subtitle', slides_back: 'Show the song again', slides_back_verse: 'Show the verse again', slides_missing: 'document not found', slides_setlist_kind: 'Slides'
@@ -38,7 +38,7 @@
       slides_view_one: 'Diapo', slides_view_grid: 'Grille', slides_prev: 'Diapo précédente', slides_next: 'Diapo suivante', slides_fade: 'Fondu', slides_none: 'Aucun', slides_size: 'Taille',
       slides_live_all: 'En direct : tous les écrans', slides_live_on: 'En direct : {names}', slides_preview: 'Aperçu, pas encore projeté', slides_next_one: 'Diapo suivante', slides_end: 'Fin', slides_all_slides: 'Toutes les diapos : un clic pour y aller', slides_all_live: 'Toutes les diapos : un clic affiche, un second clic vide l’écran',
       slides_off: 'Écran vide : reclique sur la diapo pour la remettre', slides_grid_live: 'Un clic affiche la diapo, un second clic dessus vide l’écran.', slides_grid_pick: 'Un clic choisit la diapo, un double-clic l’ouvre en grand.', slides_grid_drag: 'Fais glisser pour changer l’ordre.', slides_hidden: 'masquée', slides_video: 'vidéo', slides_audio: 'son',
-      slides_media_video: 'Vidéo de la diapo', slides_media_audio: 'Son de la diapo', slides_play: 'Lecture', slides_pause: 'Pause', slides_position: 'Position', slides_volume: 'Volume', slides_sound_on: 'Son sur', slides_warn_format: '« {name} » : ce format ne se lit pas ici (WMV, AVI, WMA…). Dans PowerPoint, remplace-le par un MP4 ou un MP3.', slides_warn_missing: '« {name} » : fichier introuvable. Dans PowerPoint, insère le fichier dans la présentation au lieu d’un lien.', slides_warn_online: '« {name} » : vidéo en ligne, non lisible ici.',
+      slides_media_video: 'Vidéo de la diapo', slides_media_audio: 'Son de la diapo', slides_loop: 'Boucle', slides_loop_tip: 'Rejouer sans arrêt', slides_play: 'Lecture', slides_pause: 'Pause', slides_position: 'Position', slides_volume: 'Volume', slides_sound_on: 'Son sur', slides_warn_format: '« {name} » : ce format ne se lit pas ici (WMV, AVI, WMA…). Dans PowerPoint, remplace-le par un MP4 ou un MP3.', slides_warn_missing: '« {name} » : fichier introuvable. Dans PowerPoint, insère le fichier dans la présentation au lieu d’un lien.', slides_warn_online: '« {name} » : vidéo en ligne, non lisible ici.',
       slides_edit_live: 'Tu modifies la diapo {n}. Les écrans gardent l’ancienne version jusqu’à « Enregistrer ».', slides_edit_hint: 'Tu modifies la diapo {n}. Clique dans un texte pour écrire, tire les poignées pour l’agrandir.', slides_edit_none: 'Cette diapo n’a pas de texte modifiable. Ajoutes-en un, ou ouvre-la dans PowerPoint.', slides_add_text: '+ Texte', slides_new_text: 'Nouveau texte', slides_smaller: 'Texte plus petit', slides_bigger: 'Texte plus grand', slides_center: 'Centrer', slides_remove_text: 'Supprimer', slides_undo: 'Annuler', slides_discard: 'Abandonner', slides_save: 'Enregistrer', slides_saving: 'Enregistrement…', slides_saved: 'Diapo enregistrée', slides_move: 'Déplacer (flèches du clavier)', slides_text: 'Texte',
       slides_locked: 'Ce document est ouvert dans PowerPoint. Ferme-le là-bas, puis enregistre à nouveau.', slides_changed: 'Ce document vient d’être modifié dans PowerPoint. Abandonne tes changements ici, puis reprends sur la nouvelle version.', slides_save_failed: 'Les modifications n’ont pas pu être enregistrées.',
       slides_screens: 'Ce que montre chaque écran en ce moment', slides_clear_all: 'Tout effacer', slides_nothing: 'Rien', slides_song: 'Chant', slides_verse: 'Verset', slides_subtitle: 'Sous-titre', slides_back: 'Remettre le chant', slides_back_verse: 'Remettre le verset', slides_missing: 'document introuvable', slides_setlist_kind: 'Diapos'
@@ -46,7 +46,7 @@
 
     const bspSl = {
       decks: [], full: {}, cur: null, idx: {}, target: 'all', fade: 600, view: 'one', tile: 230,
-      vol: 0.8, sound: 'all', live: { all: null, by: {} }, off: {}, play: {}, dur: {}, drafts: {}, busy: '',
+      vol: 0.8, sound: 'all', live: { all: null, by: {} }, off: {}, play: {}, loop: {}, dur: {}, drafts: {}, busy: '',
       tab: false, open: false, upload: null, loaded: false, offline: false, watchUntil: 0, sig: ''
     };
     (function () {
@@ -73,9 +73,10 @@
       try {
         const p = JSON.parse(localStorage.getItem(PREF) || '{}');
         ['target', 'fade', 'view', 'tile', 'vol'].forEach((k) => { if (p[k] != null) SL[k] = p[k]; });
+        if (p.loop && typeof p.loop === 'object') SL.loop = p.loop;
         if (p.voice) SL.sound = p.voice; // « sound » (v2.3.0) valait toujours « Live » : ignoré
       } catch (_) {}
-      const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ target: SL.target, fade: SL.fade, view: SL.view, tile: SL.tile, vol: SL.vol, voice: SL.sound })); } catch (_) {} };
+      const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ target: SL.target, fade: SL.fade, view: SL.view, tile: SL.tile, vol: SL.vol, voice: SL.sound, loop: SL.loop })); } catch (_) {} };
       // sessionStorage : survit au rechargement du panneau (Ctrl+R), pas à la fermeture de l'app.
       try {
         const s = JSON.parse(sessionStorage.getItem(SESSION) || 'null');
@@ -104,6 +105,8 @@
         return d.slides.find((s) => s.sid === SL.idx[d.id]) || d.slides.find((s) => !s.hidden) || d.slides[0];
       };
       const mkey = (d, s, m) => `${d.id}/${s.sid}/${m.id}`;
+      /** En boucle ? Le choix fait ici (bouton « Boucle ») passe avant celui de PowerPoint. */
+      const loopOf = (d, s, m) => { const v = SL.loop[mkey(d, s, m)]; return v != null ? !!v : !!m.loop; };
 
       // ── Qui montre quoi ──
       const outputs = () => (typeof bspSubtitleOutputList === 'function' ? bspSubtitleOutputList() : [['obs', 'Live']]);
@@ -129,14 +132,14 @@
       const setPlay = (k, on, pos, loop) => { SL.play[k] = { on, pos, t0: Date.now(), loop: loop != null ? loop : !!(SL.play[k] && SL.play[k].loop) }; };
       function playState() {
         const o = {};
-        Object.keys(SL.play).forEach((k) => { o[k] = { on: SL.play[k].on, pos: posOf(k), at: bspSlidesNow() }; });
+        Object.keys(SL.play).forEach((k) => { o[k] = { on: SL.play[k].on, pos: posOf(k), at: bspSlidesNow(), loop: !!SL.play[k].loop }; });
         return o;
       }
       /** La diapo arrive à l'antenne : départ automatique si PowerPoint le demande. */
       function armMedia(d) {
         const s = slideOf(d);
         Object.keys(SL.play).forEach((k) => { if (k.startsWith(d.id + '/')) delete SL.play[k]; });
-        if (s) (s.media || []).forEach((m) => { if (m.src) setPlay(mkey(d, s, m), !!m.auto && deckLive(d.id), 0, !!m.loop); });
+        if (s) (s.media || []).forEach((m) => { if (m.src) setPlay(mkey(d, s, m), !!m.auto && deckLive(d.id), 0, loopOf(d, s, m)); });
       }
 
       // ── Diffusion : toujours l'état complet ──
@@ -147,7 +150,7 @@
         const i = d.slides.indexOf(s), next = d.slides.slice(i + 1).find((x) => !x.hidden);
         return {
           key: `${d.id}/${s.sid}/${s.img}`, img: fileUrl(d, 'img', s.img), ar: s.ar || d.ar || 16 / 9,
-          media: (s.media || []).filter((m) => m.src).map((m) => ({ key: mkey(d, s, m), kind: m.kind, src: fileUrl(d, 'media', m.src), x: m.x, y: m.y, w: m.w, h: m.h, loop: !!m.loop })),
+          media: (s.media || []).filter((m) => m.src).map((m) => ({ key: mkey(d, s, m), kind: m.kind, src: fileUrl(d, 'media', m.src), x: m.x, y: m.y, w: m.w, h: m.h, loop: loopOf(d, s, m) })),
           next: next ? fileUrl(d, 'img', next.img) : ''
         };
       }
@@ -617,7 +620,7 @@
           if (!m.src) { card.append(h('p', { class: 'warn' }, T('slides_warn_' + (m.warn || 'missing'), { name: m.file || m.name || t('slides_' + m.kind) }))); return; }
           playable = true;
           const k = mkey(d, s, m);
-          if (!SL.play[k]) setPlay(k, false, 0, !!m.loop);
+          if (!SL.play[k]) setPlay(k, false, 0, loopOf(d, s, m));
           if (!SL.dur[k]) {
             const probe = document.createElement(m.kind === 'audio' ? 'audio' : 'video');
             probe.preload = 'metadata'; probe.muted = true;
@@ -630,7 +633,13 @@
             h('div', {},
               btn('', () => { const p = posOf(k), end = SL.dur[k] && p >= SL.dur[k] - 0.05; setPlay(k, !SL.play[k].on || !!end, end ? 0 : p); send1(); }, '', { data: { play: k } }),
               h('input', { type: 'range', min: '0', max: '1000', step: '1', 'aria-label': t('slides_position'), data: { pos: k }, oninput: (e) => { e.target.dataset.drag = '1'; setPlay(k, SL.play[k].on, e.target.value / 1000 * (SL.dur[k] || 0)); syncBig(); tick(); }, onchange: (e) => { delete e.target.dataset.drag; send1(); } }),
-              h('span', { data: { time: k } })));
+              h('span', { data: { time: k } }),
+              btn('↻ ' + t('slides_loop'), () => {
+                const p = posOf(k), v = !SL.play[k].loop, done = v && !SL.play[k].on && SL.dur[k] && p >= SL.dur[k] - 0.05;
+                SL.loop[k] = v; savePrefs();
+                setPlay(k, SL.play[k].on || !!(done && deckLive(d.id)), done ? 0 : p, v); // déjà finie à l'antenne : elle repart
+                send1();
+              }, '', { title: t('slides_loop_tip'), data: { loop: k } })));
         });
         if (playable) {
           card.append(
@@ -648,6 +657,7 @@
         Object.keys(SL.play).forEach((k) => { const p = SL.play[k], d = SL.dur[k]; if (p.on && d && !p.loop && posOf(k) >= d) { p.on = false; p.pos = d; } });
         const w = $('bsp-slw'); if (!w || !SL.open) return;
         w.querySelectorAll('[data-play]').forEach((b) => { const p = SL.play[b.dataset.play]; b.textContent = t(p && p.on ? 'slides_pause' : 'slides_play'); });
+        w.querySelectorAll('[data-loop]').forEach((b) => { const p = SL.play[b.dataset.loop], v = !!(p && p.loop); b.classList.toggle('ok', v); b.setAttribute('aria-pressed', String(v)); });
         w.querySelectorAll('[data-time]').forEach((b) => { b.textContent = mmss(posOf(b.dataset.time)) + ' / ' + mmss(SL.dur[b.dataset.time] || 0); });
         w.querySelectorAll('[data-pos]').forEach((b) => { if (!b.dataset.drag) b.value = SL.dur[b.dataset.pos] ? posOf(b.dataset.pos) / SL.dur[b.dataset.pos] * 1000 : 0; });
       }
@@ -697,7 +707,7 @@
       function remove(d) {
         if (deckLive(d.id)) { toast(t('slides_delete_live')); return; }
         showConfirm(t('slides_delete'), T('slides_delete_confirm', { name: d.name }), async () => {
-          try { await call('/' + d.id, { method: 'DELETE' }); delete SL.full[d.id]; delete SL.drafts[d.id]; SL.decks = SL.decks.filter((x) => x.id !== d.id); if (SL.cur === d.id) SL.cur = SL.decks[0] ? SL.decks[0].id : null; }
+          try { await call('/' + d.id, { method: 'DELETE' }); delete SL.full[d.id]; delete SL.drafts[d.id]; Object.keys(SL.loop).forEach((k) => { if (k.startsWith(d.id + '/')) delete SL.loop[k]; }); savePrefs(); SL.decks = SL.decks.filter((x) => x.id !== d.id); if (SL.cur === d.id) SL.cur = SL.decks[0] ? SL.decks[0].id : null; }
           catch (e) { toast(t(e.code === 'locked' ? 'slides_locked' : 'slides_save_failed')); }
           SL.sig = ''; render(); poll();
         });

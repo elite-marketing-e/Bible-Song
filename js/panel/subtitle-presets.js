@@ -1,9 +1,10 @@
-    // ===== SOUS-TITRES ANIMÉS : 16 MODÈLES (complète subtitles.js) =====
+    // ===== SOUS-TITRES ANIMÉS : 28 MODÈLES (complète subtitles.js) =====
     // Chargé par le panneau ET par BSP_display.html. Un sous-titre utilise un modèle quand
-    // `sub.preset.id` vaut 1 à 16 (0 = habillage classique). Emplacement, taille, fond et choix du
+    // `sub.preset.id` vaut 1 à 28 (0 = habillage classique). Emplacement, taille, fond et choix du
     // modèle sont réglables PAR SORTIE (BSP_SUB_DESIGN_KEYS) ; textes et couleurs sont communs.
     // Chaque modèle = du HTML + des PISTES : [élément, propriété, de, à, début s, durée s, courbe,
-    // décalage par lettre]. La SORTIE est le miroir dans le temps de l'entrée.
+    // décalage par lettre]. La SORTIE est le miroir dans le temps de l'entrée, sauf si
+    // le modèle fournit les siennes (`o`, modèles 17 à 28).
     // Tout passe par `transform` (pas translate/scale séparés) : compatible avec les anciens OBS.
     (function () {
       const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -79,7 +80,7 @@
       const B={ein:[.6,0,.9,.3],eout:[.1,.7,.1,1],eio:[.8,0,.2,1]};
       const STY={cine:{t:'Cinéma',io:[.83,0,.17,1],out:[.16,1,.3,1]},inout:{t:'Ease in-out',io:B.eio,out:B.eio},out:{t:'Ease out',io:B.eout,out:B.eout},in:{t:'Ease in',io:B.ein,out:B.ein},punch:{t:'Percutant',io:[.95,0,.05,1],out:[.02,.95,.1,1]},reb:{t:'Rebond',io:[.7,0,.2,1.12],out:[.3,1.5,.5,1]},lin:{t:'Sans courbe',io:[0,0,1,1],out:[0,0,1,1]}};
       const mir=b=>[1-b[2],1-b[3],1-b[0],1-b[1]], cb=b=>`cubic-bezier(${b.map(v=>+v.toFixed(3))})`;
-      const I={r:'inset(0 100% 0 0)',l:'inset(0 0 0 100%)',b:'inset(0 0 100% 0)',t:'inset(100% 0 0 0)',o:'inset(0 0 0 0)'};
+      const I={r:'inset(0 100% 0 0)',l:'inset(0 0 0 100%)',b:'inset(0 0 100% 0)',t:'inset(100% 0 0 0)',o:'inset(0 0 0 0)',v:'inset(50% 0 50% 0)',h:'inset(0 50% 0 50%)'};
       const clip=(s,k,t,d,e='io')=>[s,'clipPath',I[k],I.o,t,d,e];
       const mv=(s,a,t,d,e='out',g=.1)=>[s,'translate',a,'0px 0px',t,d,e,g]; // g = décalage entre deux lignes
       const up='0px 112%',dn='0px -112%',lf='-104% 0px';
@@ -119,6 +120,76 @@
         q('.x-rot').innerHTML=`<i style="left:104px;top:12px;height:5px;width:${w}px"></i><i style="left:-108px;top:-2px;width:36px;height:5px"></i><i style="left:-2px;top:-108px;width:5px;height:36px"></i><i style="left:-2px;top:72px;width:5px;height:36px"></i>`;
         return[['.x-o','scale',0,1,0,.6,'out'],['.x-rot','transform','rotate(-85deg)','rotate(0deg)',.2,1.1,'out'],['.x-rot','opacity',0,1,.25,.45,'io'],['.x-tx','opacity',0,1,.75,.55,'io'],mv('.x-zn .x-t','0px 34px',.75,.75),mv('.x-zr .x-t','0px -26px',.85,.75)]}}
       ];
+      // ── Modèles 17 à 28 : « contours en écho » ──
+      // Texte avec petites coupures : x-gm = le texte, percé d'une fente un court instant ; x-gc = les
+      // deux tranches décalées qu'on voit dans la fente.
+      const lt=(l,w)=>w?[...l].map((c)=>`<span class="x-l">${esc(c)}</span>`).join(''):esc(l);
+      const Lg=(a,w,ol)=>a.map((l)=>{const t=lt(l,w);return`<div class="x-ln"><div class="x-t">${ol?`<span class="x-ol">${t}</span><span class="x-fl">`:''}<span class="x-gm">${t}</span><span class="x-gc x-ga">${t}</span><span class="x-gc x-gb">${t}</span>${ol?'</span>':''}</div></div>`}).join('');
+      // Écho : 5 contours vides, de plus en plus loin et de plus en plus pâles (décalage en em).
+      const EO=[.48,.38,.29,.2,.12];
+      const EC=(a,dx,dy,w)=>`<div class="x-ec">${EO.map((_,i)=>`<div class="x-e x-e${i+1}" style="opacity:0;transform:translate(${(dx*(i+1)).toFixed(3)}em,${(dy*(i+1)).toFixed(3)}em)">${a.map((l)=>`<div class="x-ln"><div class="x-t">${lt(l,w)}</div></div>`).join('')}</div>`).join('')}</div>`;
+      const Z=(k,a,c='',ec,w,ol)=>a.length?`<div class="x-z${k} ${c}" data-z="${k}">${ec?EC(a,ec[0],ec[1],w):''}${Lg(a,w,ol)}</div>`:'';
+      const T_=(k)=>`.x-z${k}>.x-ln>.x-t`,TN=T_('n'),TR=T_('r'),TX=T_('x');
+      // L'écho file, puis s'efface en fondu : au repos, il ne reste que le texte.
+      const ecK=(z,dx,dy,t,d)=>EO.reduce((K,o,i)=>K.concat([[`${z} .x-e${i+1}`,'translate','0em 0em',`${(dx*(i+1)).toFixed(3)}em ${(dy*(i+1)).toFixed(3)}em`,t,d,'out'],[`${z} .x-e${i+1}`,'opacity',0,o,t,.25,'out'],[`${z} .x-e${i+1}`,'opacity',o,0,t+.55,.6,'io']]),[]);
+      // Sortie (écrite à l'envers, comme les autres) : il réapparaît et s'étire d'abord, puis part avec le texte.
+      const ecO=(z,dx,dy,t=.08,d=.5)=>EO.reduce((K,o,i)=>K.concat([[`${z} .x-e${i+1}`,'opacity',0,o,t,d,'io'],[`${z} .x-e${i+1}`,'opacity',o,0,.85,.25,'io'],[`${z} .x-e${i+1}`,'translate',`${(dx*(i+1)).toFixed(3)}em ${(dy*(i+1)).toFixed(3)}em`,'0em 0em',.68,.42,'io']]),[]);
+      const fente=(a,b,c,d)=>`polygon(evenodd,-5% -30%,105% -30%,105% 130%,-5% 130%,-5% -30%,${a}% ${c}%,${b}% ${c}%,${b}% ${d}%,${a}% ${d}%,${a}% ${c}%)`,PLEIN=fente(50,50,50,50);
+      // Coupures : liste de [début s, gauche %, droite %, haut %, bas %] sur une zone.
+      const gl=(z,L)=>L.reduce((K,[t,a0,b0,c0,d0],i)=>{const w=(b0-a0)*.13,a=a0<1?a0:a0+w,b=b0>99?b0:b0-w,v=(d0-c0)*.14,c=c0+v,d=d0-v,m=(c+d)/2,q=`${z} .x-gm`,A=`${z} .x-ga`,G=`${z} .x-gb`,s=i%2?-1:1,e=t+.11,
+        ba=`inset(${c}% ${100-b}% ${100-m}% ${a}%)`,bb=`inset(${m}% ${100-b}% ${100-d}% ${a}%)`;
+        return K.concat([[q,'clipPath',PLEIN,fente(a,b,c,d),t,0,'io'],[q,'clipPath',fente(a,b,c,d),PLEIN,e,0,'io'],
+        [A,'clipPath',ba,ba,t,0,'io'],[G,'clipPath',bb,bb,t,0,'io'],[A,'opacity',0,1,t,0,'io'],[A,'opacity',1,0,e,0,'io'],[G,'opacity',0,1,t,0,'io'],[G,'opacity',1,0,e,0,'io'],
+        [A,'translate',`${.11*s}em 0em`,`${.11*s}em 0em`,t,0,'io'],[G,'translate',`${-.08*s}em 0em`,`${-.08*s}em 0em`,t,0,'io']])},[]);
+      // Texte qui bascule en sortant de derrière sa ligne.
+      const sw=(s,y,r,t,d)=>[s,'transform',`translate(0%,${y}%) rotate(${r}deg)`,'translate(0%,0%) rotate(0deg)',t,d,'out',.1];
+      const W={c1:'#ffffff',c2:'#141412',t1:'#0b0b0b',t2:'#ffffff'};
+      const pousse=(x,t)=>['','translate',`${x}px 0px`,'0px 0px',t,.95,'io'];
+      // k = pistes d'ENTRÉE ; o = pistes de SORTIE, écrites elles aussi « du caché vers l'affiché » et
+      // jouées à l'envers (comme la sortie miroir des autres modèles).
+      P.push(
+      {t:'Bandeau et écho',c:W,r:[46,700],hp:{n:36,r:6},h:d=>Z('n',d.n,'x-on1')+Z('r',d.r,'',[.05,.06]),
+       k:()=>[clip('.x-zn','r',0,1.25),mv(TN,up,1,.75),mv(TR,dn,1.45,.6),pousse(-46,1.9),...ecK('.x-zr',.05,.06,2,.85),...gl('.x-zn',[[2.35,0,26,34,60]])],
+       o:()=>[clip('.x-zn','r',0,.75),mv(TN,up,.25,.5),mv(TR,dn,.3,.5),...ecO('.x-zr',.05,.06)]},
+      {t:'Barre et bascule',c:W,n:[84,700],r:[60,400],hp:{n:8,r:8},h:d=>`<div class="x-br"></div><div class="x-tx">${Z('n',d.n)}${Z('r',d.r,'',[.05,.065])}</div>`,
+       k:()=>[['.x-br','transform','translate(0%,240%) scale(1,0)','translate(0%,0%) scale(1,2.3)',0,.5,'io'],['.x-br','transform','translate(0%,0%) scale(1,2.3)','translate(0%,0%) scale(1,1)',.5,.6,'out'],sw(TN,112,13,.35,1.05),sw(TR,-115,-13,.35,.95),pousse(-46,1.7),...ecK('.x-zr',.05,.065,1.9,.9),...gl('.x-zr',[[1.6,-4,62,30,62]]),...gl('.x-zn',[[1.8,70,103,38,62],[1.98,30,62,34,56]])],
+       o:()=>[clip('.x-br','b',0,.6),['.x-tx','translate','120px 0px','0px 0px',.1,.6,'io'],['.x-tx','opacity',0,1,.1,.5,'io'],...ecO('.x-zr',.05,.065)]},
+      {t:'Panneau inversé',c:W,n:[80,700],r:[50,700],hp:{n:150,r:150},h:d=>`<div class="x-dk"></div><div class="x-pd x-bs">${Z('n',d.n)}${Z('r',d.r)}</div><div class="x-pd x-ov x-on1">${Z('n',d.n)}${Z('r',d.r)}</div>`,
+       k:()=>[sw('.x-bs '+TN,112,13,0,1.05),sw('.x-bs '+TR,-115,-13,0,.95),clip('.x-dk','r',.85,1.05),clip('.x-ov','r',.95,1.25),pousse(-46,1.8),...gl('.x-ov .x-zn',[[2.35,66,100,36,60]])],
+       o:()=>[clip('.x-ov','r',0,.85),['.x-bs','opacity',0,0,0,.85,'io'],['.x-dk','opacity',0,0,0,.85,'io']]},
+      {t:'Écho vers le haut',c:W,n:[88,700],r:[40,700],hp:{n:4,r:40},h:d=>Z('n',d.n,'',[0,-.075])+Z('r',d.r,'x-on1'),
+       k:()=>[clip('.x-zr','r',0,1.25),mv(TN,dn,.55,.85),mv(TR,up,.75,.75),['','translate','0px -34px','0px 0px',1.85,.95,'io'],...ecK('.x-zn',0,-.075,1.9,1),...gl('.x-zr',[[2.1,50,104,44,74]]),...gl('.x-zn',[[2.3,-3,18,44,66],[2.45,66,104,42,64]])],
+       o:()=>[clip('.x-zr','r',0,.75),mv(TN,up,.2,.5),mv(TR,dn,.3,.45),...ecO('.x-zn',0,-.075)]},
+      {t:'Trois étages',c:W,z:'nxr',n:[80,900],r:[42,700],x:[42,700],hp:{n:40,r:36,x:14},h:d=>Z('n',d.n,'x-on1')+Z('x',d.x,'',[0,.055])+(d.r.length?`<div class="x-dn">${Z('r',d.r,'x-on1')}</div>`:''),
+       k:e=>{const x=e.querySelector('.x-zx'),H=x?x.offsetHeight:0;return[clip('.x-zn','l',0,1.3),['.x-zn','translate','80px 0px','0px 0px',0,1.35,'out'],clip('.x-zr','l',.3,1.1),['.x-zr','translate','60px 0px','0px 0px',.3,1.15,'out'],['.x-dn','translate',`0px ${-H}px`,'0px 0px',1.85,.6,'io'],mv(TX,dn,2,.6),...ecK('.x-zx',0,.055,2.2,.75),...gl('.x-zn',[[1.45,10,34,34,58],[1.6,74,103,44,66]]),...gl('.x-zr',[[1.45,-4,50,30,60],[1.72,45,104,36,66]])]},
+       o:()=>[clip('.x-zn','l',0,.75),clip('.x-zr','l',0,.7),mv(TX,dn,.4,.4),...ecO('.x-zx',0,.055)]},
+      {t:'Étiquette au-dessus',c:W,n:[80,900],r:[54,700],hp:{n:4,r:40},h:d=>Z('r',d.r,'x-on1')+Z('n',d.n),
+       k:()=>[clip('.x-zr','t',0,1),mv(TR,up,.6,.65),sw(TN,-118,9,.6,1),pousse(-46,1.8),...gl('.x-zn',[[1.45,-3,24,40,64],[1.75,74,103,44,66]]),...gl('.x-zr',[[1.52,-4,30,30,56],[1.64,70,104,34,60],[1.95,-4,34,24,50]])],
+       o:()=>[clip('.x-zr','l',.05,.7),mv(TN,dn,0,.4)]},
+      {t:'Texte en contour',c:W,n:[84,700],r:[60,700],hp:{n:66,r:32},h:d=>Z('n',d.n,'x-on2','',0,1)+Z('r',d.r,'x-on1'),
+       k:()=>[clip('.x-zn','l',0,1.35),['.x-zn','translate','60px 0px','0px 0px',0,1.4,'out'],clip('.x-zr','l',.1,1.3),['.x-zr','translate','60px 0px','0px 0px',.1,1.35,'out'],...gl('.x-zn',[[1.3,20,50,34,60],[1.72,74,103,40,64]]),...gl('.x-zr',[[1.42,40,74,30,58],[1.8,-4,32,40,66]]),// Un balayage vide les lettres (il ne reste que leur contour), un second les remplit.
+        ['.x-zn .x-ol','opacity',0,1,1.85,.12,'io'],['.x-zn .x-fl','clipPath',I.o,I.t,1.95,.45,'io'],['.x-zn .x-fl','clipPath',I.t,I.o,2.65,.5,'io'],['.x-zn .x-ol','opacity',1,0,3.05,.15,'io']],
+       o:()=>[clip('.x-zn','l',0,.75),clip('.x-zr','l',0,.75),['.x-zn','opacity',0,1,.05,.6,'io'],['.x-zn .x-fl','clipPath',I.t,I.o,.6,.4,'io'],['.x-zn .x-ol','opacity',1,0,.95,.1,'io']]},
+      {t:'Barre et écho',c:W,n:[88,900],r:[62,700],hp:{n:8,r:8},h:d=>Z('n',d.n,'',[.025,-.065])+'<div class="x-br"></div>'+Z('r',d.r),
+       k:()=>[clip('.x-br','l',0,1.3),sw(TN,112,-8,.55,1),sw(TR,-118,14,.7,.95),pousse(-46,1.85),...ecK('.x-zn',.025,-.065,1.75,1),...gl('.x-zn',[[1.4,-3,26,44,66],[1.52,60,92,32,54],[1.68,62,94,40,62]]),...gl('.x-zr',[[1.6,40,104,36,64]])],
+       o:()=>[clip('.x-br','l',0,.75),mv(TN,up,.25,.45),mv(TR,dn,.25,.45),...ecO('.x-zn',.025,-.065)]},
+      {t:'Double trait penché',c:W,z:'n',n:[84,700],hp:{n:40},h:d=>`<div class="x-mn">${Z('n',d.n,'',[.05,-.055],1)}</div><div class="x-ba"><div class="x-iv">${Z('n',d.n,'','',1)}</div></div><div class="x-bb"></div>`,
+       // Le premier trait passe DEVANT le texte : une copie du texte, redressée, y apparaît en « texte sur la forme ».
+       f:e=>{const q=(s)=>e.querySelector(s),w=e.offsetWidth||760,h=q('.x-mn').offsetHeight||100,a=Math.atan(36/w)*57.2958;e._a=a;
+        q('.x-ba').style.transform=q('.x-bb').style.transform=`rotate(${a}deg)`;const v=q('.x-iv');v.style.transformOrigin=`${w}px ${h+8}px`;v.style.top=-h+'px';v.style.width=w+'px';v.style.transform=`rotate(${-a}deg)`},
+       k:e=>{const a=e._a||2.6;return[clip('.x-bb','r',0,1.1),clip('.x-ba','l',.25,1.1),['.x-mn>.x-zn>.x-ln .x-gm .x-l','translate','0px 70%','0px 0px',.55,.5,'out',.06],['.x-mn>.x-zn>.x-ln .x-gm .x-l','opacity',0,1,.55,.45,'out',.06],
+        ['.x-ba','transform','rotate(0deg)',`rotate(${a}deg)`,1.75,.8,'io'],['.x-iv','transform','rotate(0deg)',`rotate(${-a}deg)`,1.75,.8,'io'],['.x-bb','transform','rotate(0deg)',`rotate(${a}deg)`,2.05,.85,'io'],...ecK('.x-mn',.05,-.055,1.75,1),...gl('.x-mn',[[1.62,0,20,42,72],[1.8,68,92,40,66],[2.05,40,58,18,40]])]},
+       o:()=>[clip('.x-bb','r',0,.75),clip('.x-ba','l',0,.75),['.x-mn','opacity',0,1,.05,.55,'io'],['.x-iv','opacity',0,1,.3,.4,'io'],...ecO('.x-mn',.05,-.055)]},
+      {t:'Centré qui grandit',c:W,n:[80,700],r:[32,700],hp:{n:52,r:52},h:d=>Z('n',d.n,'x-on1')+Z('r',d.r,'x-on1'),
+       k:()=>[clip('.x-zn','v',0,.95),mv(TN,dn,.65,.7),clip('.x-zr','v',.45,.9),mv(TR,up,.95,.6),['','scale',.91,1,1.95,.95,'io'],...gl('.x-zn',[[1.5,-3,30,24,50],[1.62,62,103,40,64],[1.85,-3,34,30,54],[1.98,56,88,28,60]]),...gl('.x-zr',[[1.75,40,104,30,60]])],
+       o:()=>[clip('.x-zn','h',.05,.7),clip('.x-zr','h',0,.75)]},
+      {t:'Bloc et socle',c:W,n:[64,700],r:[38,700],hp:{n:170,r:170},h:d=>`<div class="x-bx">${Z('n',d.n,'x-on1')}${d.r.length?`<div class="x-sc">${Z('r',d.r,'x-on2')}<div class="x-cv"></div></div>`:''}</div><i class="x-nb"></i>`,
+       k:()=>[clip('.x-bx','b',0,.95),mv(TN,up,.7,.65),['.x-cv','clipPath',I.o,I.b,1.2,.5,'io'],['.x-cv','opacity',1,0,1.7,0,'io'],mv(TR,dn,1.4,.5),['','scale',.93,1,1.95,.95,'io'],...gl('.x-zn',[[1.7,0,28,32,56],[2.25,0,28,28,52]]),...gl('.x-zr',[[1.82,42,104,34,64],[2.08,40,104,30,62]]),['.x-nb','opacity',0,1,1.95,0,'io'],['.x-nb','opacity',1,0,2.05,0,'io']],
+       o:()=>[clip('.x-bx','h',0,.65),mv(TN,up,.4,.4),mv(TR,dn,.55,.35)]},
+      {t:'Glissé et étiquette',c:W,n:[76,700],r:[46,700],hp:{n:32,r:6},h:d=>Z('n',d.n,'x-on1')+Z('r',d.r,'',[.05,.06]),
+       k:()=>[clip('.x-zn','r',0,1.3),[TN,'translate','45% 0%','0% 0%',.4,1.15,'out',.05],mv(TR,dn,.6,.55),['','scale',.9,1,1.85,1.05,'io'],...ecK('.x-zr',.05,.06,2.05,.85),...gl('.x-zn',[[1.95,0,24,32,56],[2.2,60,100,30,50],[2.32,34,62,40,62]]),...gl('.x-zr',[[2.1,42,104,46,74]])],
+       o:()=>[clip('.x-zn','l',0,.8),mv(TR,dn,.25,.45),...ecO('.x-zr',.05,.06)]}
+      );
       P.forEach((p) => { p.c = p.c || Y; });
 
       // ── Styles (injectés une fois ; tout est préfixé pour ne rien toucher d'autre) ──
@@ -149,7 +220,24 @@
 .bsp-ltx.x-p14{--lx-pn:14px;min-width:760px}.bsp-ltx.x-p14 .x-q0{position:absolute;left:0;top:0;width:100%;height:0;z-index:1}.bsp-ltx.x-p14 .x-q{position:absolute;top:0;left:50%;background:var(--lx-c2);height:8px;width:100%;transform:translateX(-50%)}.bsp-ltx.x-p14 .x-zn{margin-top:8px;padding-inline:86px}.bsp-ltx.x-p14 .x-t,.bsp-ltx.x-p15 .x-t{margin:auto}
 .bsp-ltx.x-p15{--lx-fn:66px;--lx-pn:4px;--lx-pr:16px}.bsp-ltx.x-p15 .x-hf+.x-hf{position:absolute;inset:0}.bsp-ltx.x-p15 .x-zn{transform:skewX(-33deg);margin-left:55px;font-style:italic}.bsp-ltx.x-p15 .x-zr{background:#26262aee;transform:skewX(-33deg);margin-right:55px;font-style:italic;color:var(--lx-t2)}.bsp-ltx.x-p15 .x-un{transform:skewX(33deg)}
 .bsp-ltx.x-p15 .x-sl{all:unset;position:absolute;left:50%;top:-40px;bottom:-40px;width:5px;margin-left:-2px;background:var(--lx-c2);transform:skewX(-33deg)}
-.bsp-ltx.x-p16{--lx-fn:72px;padding-left:220px}.bsp-ltx.x-p16 .x-o{position:absolute;left:70px;width:84px;height:84px;border-radius:50%;background:var(--lx-c1)}.bsp-ltx.x-p16 .x-rot{position:absolute;left:112px;width:0;height:0}.bsp-ltx.x-p16 .x-rot i{position:absolute;background:var(--lx-c1)}.bsp-ltx.x-p16 .x-zr{padding-left:6px;margin-top:12px}`;
+.bsp-ltx.x-p16{--lx-fn:72px;padding-left:220px}.bsp-ltx.x-p16 .x-o{position:absolute;left:70px;width:84px;height:84px;border-radius:50%;background:var(--lx-c1)}.bsp-ltx.x-p16 .x-rot{position:absolute;left:112px;width:0;height:0}.bsp-ltx.x-p16 .x-rot i{position:absolute;background:var(--lx-c1)}.bsp-ltx.x-p16 .x-zr{padding-left:6px;margin-top:12px}
+.bsp-ltx.x-ech .x-t{position:relative}.bsp-ltx .x-gm,.bsp-ltx .x-ol,.bsp-ltx .x-fl{display:inline-block;position:relative}.bsp-ltx .x-gc{position:absolute;left:0;top:0;opacity:0}.bsp-ltx .x-ol{position:absolute;left:0;top:0;color:transparent;-webkit-text-stroke:.028em var(--lx-t2)}
+.bsp-ltx .x-ec{position:absolute;inset:0;pointer-events:none}.bsp-ltx .x-e{position:absolute;inset:0;padding:inherit;color:transparent;-webkit-text-stroke:.012em var(--lx-t2)}.bsp-ltx .x-ec,.bsp-ltx .x-e{padding:inherit}.bsp-ltx .x-ec .x-ln{overflow:visible}
+.bsp-ltx.x-ech .x-zn,.bsp-ltx.x-ech .x-zr,.bsp-ltx.x-ech .x-zx{position:relative;line-height:1.16;color:var(--lx-t2)}.bsp-ltx.x-ech>.x-zn,.bsp-ltx.x-ech .x-tx>.x-zn{max-width:none}.bsp-ltx.x-ech .x-on1,.bsp-ltx.x-ech .x-on1 .x-zn,.bsp-ltx.x-ech .x-on1 .x-zr{color:var(--lx-t1)}.bsp-ltx.x-ech .x-z-n>.x-ln{position:relative}.bsp-ltx.x-ech .x-zx{padding-top:calc(6px + var(--lx-hx));padding-bottom:calc(4px + var(--lx-hx))}
+.bsp-ltx.x-p17{--lx-fr:46px;--lx-pn:3px;--lx-pr:4px}.bsp-ltx.x-p17 .x-zn{padding-inline:18px}.bsp-ltx.x-p17 .x-zr{padding-inline:0 6px}
+.bsp-ltx.x-p18{--lx-fn:84px;--lx-fr:60px;padding-left:66px}.bsp-ltx.x-p18 .x-br{position:absolute;left:0;top:6px;bottom:4px;width:32px;background:var(--lx-c1);transform-origin:50% 0}.bsp-ltx.x-p18 .x-zn{line-height:1.12}.bsp-ltx.x-p18 .x-t{transform-origin:0 100%}.bsp-ltx.x-p18 .x-zr .x-t{transform-origin:0 0}
+.bsp-ltx.x-p19{--lx-fn:80px;--lx-fr:50px}.bsp-ltx.x-p19 .x-pd{padding:22px 90px 20px 50px}.bsp-ltx.x-p19 .x-bs{position:relative}.bsp-ltx.x-p19 .x-dk,.bsp-ltx.x-p19 .x-ov{position:absolute;inset:0}.bsp-ltx.x-p19 .x-dk{background:var(--lx-c2)}.bsp-ltx.x-p19 .x-t{transform-origin:0 100%}.bsp-ltx.x-p19 .x-zr .x-t{transform-origin:0 0}.bsp-ltx.x-p19 .x-zn,.bsp-ltx.x-p19 .x-zr{line-height:1.12}
+.bsp-ltx.x-p20{--lx-fn:88px;--lx-fr:40px;--lx-pr:7px}.bsp-ltx.x-p20 .x-zr{padding-inline:14px 26px;min-width:100%}
+.bsp-ltx.x-p21,.bsp-ltx.x-p22,.bsp-ltx.x-p23,.bsp-ltx.x-p24{display:flex;flex-direction:column;align-items:flex-end}.bsp-ltx.x-p21 .x-t,.bsp-ltx.x-p22 .x-t,.bsp-ltx.x-p23 .x-t,.bsp-ltx.x-p24 .x-t{margin-left:auto}
+.bsp-ltx.x-p21{--lx-fn:80px;--lx-fr:42px;--lx-fx:42px;--lx-pn:4px;--lx-pr:5px}.bsp-ltx.x-p21 .x-zn{padding-inline:20px}.bsp-ltx.x-p21 .x-zr{padding-inline:18px}.bsp-ltx.x-p21 .x-zx{padding-inline:7px;font-weight:700}.bsp-ltx.x-p21 .x-dn{margin-top:10px}
+.bsp-ltx.x-p22{--lx-fn:80px;--lx-fr:54px;--lx-pr:7px}.bsp-ltx.x-p22 .x-zr{padding-inline:20px}.bsp-ltx.x-p22 .x-zn .x-t{transform-origin:100% 0}.bsp-ltx.x-p22 .x-zn{margin-top:4px}
+.bsp-ltx.x-p23{--lx-fn:84px;--lx-fr:60px;--lx-pn:8px;--lx-pr:6px}.bsp-ltx.x-p23 .x-zn{padding-inline:40px 26px}.bsp-ltx.x-p23 .x-zr{padding-inline:16px;margin-top:8px}.bsp-ltx.x-p23 .x-ol{opacity:0}
+.bsp-ltx.x-p24{--lx-fn:88px;--lx-fr:62px}.bsp-ltx.x-p24 .x-br{width:100%;height:21px;background:var(--lx-c1);margin:4px 0 2px}.bsp-ltx.x-p24 .x-zn .x-t{transform-origin:100% 100%}.bsp-ltx.x-p24 .x-zr .x-t{transform-origin:100% 0}
+.bsp-ltx.x-p25{--lx-fn:84px;padding-bottom:40px}.bsp-ltx.x-p25 .x-zn{padding-inline:20px}.bsp-ltx.x-p25 .x-ba,.bsp-ltx.x-p25 .x-bb{position:relative;height:16px;background:var(--lx-c1);overflow:hidden;transform-origin:100% 50%}.bsp-ltx.x-p25 .x-bb{margin-top:14px}.bsp-ltx.x-p25 .x-iv{position:absolute;left:0}.bsp-ltx.x-p25 .x-ba .x-zn{color:var(--lx-t1)}
+.bsp-ltx.x-p26,.bsp-ltx.x-p27,.bsp-ltx.x-p28{text-align:center}.bsp-ltx.x-p26 .x-t,.bsp-ltx.x-p27 .x-t,.bsp-ltx.x-p28 .x-t{margin-inline:auto}.bsp-ltx.x-p26,.bsp-ltx.x-p28{display:flex;flex-direction:column;align-items:center}.bsp-ltx.x-p26,.bsp-ltx.x-p27,.bsp-ltx.x-p28{transform-origin:var(--lx-o)}
+.bsp-ltx.x-p26{--lx-fn:80px;--lx-fr:32px;--lx-pn:8px;--lx-pr:5px}.bsp-ltx.x-p26 .x-zn,.bsp-ltx.x-p26 .x-zr{padding-inline:26px}.bsp-ltx.x-p26 .x-zr{margin-top:6px}
+.bsp-ltx.x-p27{--lx-fn:64px;--lx-fr:38px;--lx-pn:22px;--lx-pr:5px}.bsp-ltx.x-p27 .x-zn,.bsp-ltx.x-p27 .x-zr{padding-inline:85px}.bsp-ltx.x-p27 .x-sc{position:relative}.bsp-ltx.x-p27 .x-cv{position:absolute;inset:-1px 0 0;background:var(--lx-c1);opacity:0}.bsp-ltx.x-p27 .x-zr{color:var(--lx-t2)}.bsp-ltx.x-p27 .x-nb{position:absolute;right:-14px;top:20%;width:14px;height:9px;background:var(--lx-c1);opacity:0}.bsp-ltx.x-p27 .x-bx{padding:0 2px 2px 0}
+.bsp-ltx.x-p28{--lx-fn:76px;--lx-fr:46px;--lx-pr:3px;--lx-pn:3px}.bsp-ltx.x-p28 .x-zn{padding-inline:16px}.bsp-ltx.x-p28 .x-zr{padding-inline:0 6px}`;
       const st = document.createElement('style'); st.id = 'bsp-ltx-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
       // Police chargée d'avance : le premier passage à l'antenne ne doit pas mesurer une autre police.
       if (document.fonts && document.fonts.load) FACES.forEach(([w, s]) => { try { document.fonts.load(`${s} ${w} 40px "BSP Montserrat"`, 'AÉé').catch(() => {}); } catch (_) {} });
@@ -164,7 +252,7 @@
       // Graisse et italique d'une zone : le choix de l'utilisateur, sinon ceux du modèle.
       const Z0 = { s: 1, w: 0, h: 0, b: 0, i: null, c: '', a: '' };
       const zone = (sub, k) => (sub.zones && sub.zones[k]) || Z0;
-      const base = (p, k) => k === 'n' ? (p.n || [76, 900]) : k === 'r' ? (p.r || [28, 700]) : [32, 400, 'italic'];
+      const base = (p, k) => k === 'n' ? (p.n || [76, 900]) : k === 'r' ? (p.r || [28, 700]) : (p.x || [32, 400, 'italic']);
       const fmtOf = (sub, k) => { const b = base(model(sub), k), z = zone(sub, k); return { weight: z.b || b[1], italic: z.i === null || z.i === undefined ? b[2] === 'italic' : !!z.i }; };
       const family = (sub) => (sub.fontFamily ? sub.fontFamily + ', ' : '') + '"BSP Montserrat", Montserrat, sans-serif';
 
@@ -180,7 +268,7 @@
         });
         if (p.two && !zone(sub, 'n').w) q.n.lines = two(q.n.lines, base(p, 'n')[0], F.n.font);
         o.lines = q.n.lines.length; o.shrink = q.n.k;
-        e.className = 'bsp-ltx x-p' + (P.indexOf(p) + 1);
+        e.className = 'bsp-ltx x-p' + (P.indexOf(p) + 1) + (p.o ? ' x-ech' : '');
         e.style.cssText = '';
         const c = colorsOf(sub); ['c1', 'c2', 't1', 't2'].forEach((k) => e.style.setProperty('--lx-' + k, c[k]));
         e.style.setProperty('--lx-ic', iconColorOf(sub));
@@ -218,8 +306,9 @@
       function prep(card) {
         const o = card._ltx, e = o.e;
         build(o);
-        o.tracks = o.p.k(e);
-        o.end = Math.max.apply(null, o.tracks.map((k) => { const n = Math.max(1, find(e, k[0]).length); return k[4] + k[5] + (k[7] ? Math.min(k[7], 0.8 / n) * (n - 1) : 0); }));
+        const long = (T) => Math.max.apply(null, T.map((k) => { const n = Math.max(1, find(e, k[0]).length); return k[4] + k[5] + (k[7] ? Math.min(k[7], 0.8 / n) * (n - 1) : 0); }));
+        o.tracks = o.p.k(e); o.end = long(o.tracks);
+        o.outT = o.p.o ? o.p.o(e) : o.tracks; o.outEnd = o.p.o ? long(o.outT) : o.end; // sortie propre au modèle
         const w = e.offsetWidth, h = e.offsetHeight;
         o.size = w + 'x' + h;
         if (!w || !h) return;
@@ -234,13 +323,15 @@
         stop(o); o.dir = dir;
         const ps = o.sub.preset, key = dir > 0 ? ps.easeIn : ps.easeOut, sty = STY[key] || STY.cine;
         const flip = ['cine', 'punch', 'reb'].indexOf(key) !== -1;
-        const D = Math.max(1, o.end * 1000 * (dir > 0 ? ps.inMul : ps.outMul)), G = new Map();
-        o.tracks.forEach(([s, pr, a, b, t0, du, ea, sg]) => {
+        // Sortie demandée en pleine entrée : on rembobine l'entrée, sans saut.
+        const own = dir < 0 && !(at > 0.01), end = own ? o.outEnd : o.end;
+        const D = Math.max(1, end * 1000 * (dir > 0 ? ps.inMul : ps.outMul)), G = new Map();
+        (own ? o.outT : o.tracks).forEach(([s, pr, a, b, t0, du, ea, sg]) => {
           const E = find(o.e, s);
           E.forEach((el, j) => {
             let m = G.get(el); if (!m) G.set(el, m = {});
             const x = t0 + (sg ? Math.min(sg, 0.8 / E.length) * j : 0), n = css1(pr, a)[0];
-            (m[n] = m[n] || []).push([x / o.end, (x + du) / o.end, css1(pr, a)[1], css1(pr, b)[1], ea]);
+            (m[n] = m[n] || []).push([x / end, (x + du) / end, css1(pr, a)[1], css1(pr, b)[1], ea]);
           });
         });
         G.forEach((m, el) => Object.keys(m).forEach((pr) => {
@@ -294,9 +385,9 @@
       // Durées propres (ms) d'un modèle, sans l'afficher : pour l'éditeur et la sortie automatique.
       function times(sub) {
         const p = model(sub); if (!p) return null;
-        const z = card(sub), end = z._ltx.end; stop(z._ltx);
-        return { inMs: Math.round(end * 1000 * sub.preset.inMul), outMs: Math.round(end * 1000 * sub.preset.outMul), base: end };
+        const z = card(sub), end = z._ltx.end, outEnd = z._ltx.outEnd; stop(z._ltx);
+        return { inMs: Math.round(end * 1000 * sub.preset.inMul), outMs: Math.round(outEnd * 1000 * sub.preset.outMul), base: end, outBase: outEnd };
       }
 
-      window.bspLtx = { list: P.map((p, i) => ({ id: i + 1, name: p.t, colors: p.c, icon: [6, 7, 12].indexOf(i) !== -1, c2: [0, 8, 12, 13, 14].indexOf(i) !== -1 })), icons: PK, iconSvg: svg, iconColorOf, zonesOf, fmtOf, eases: Object.keys(STY).map((k) => [k, STY[k].t]), curves: STY, mirror: mir, card, play, times, colorsOf, model };
+      window.bspLtx = { list: P.map((p, i) => ({ id: i + 1, name: p.t, colors: p.c, icon: [6, 7, 12].indexOf(i) !== -1, c2: [0, 8, 12, 13, 14, 18, 22, 26].indexOf(i) !== -1 })), icons: PK, iconSvg: svg, iconColorOf, zonesOf, fmtOf, eases: Object.keys(STY).map((k) => [k, STY[k].t]), curves: STY, mirror: mir, card, play, times, colorsOf, model };
     })();

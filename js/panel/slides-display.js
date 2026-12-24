@@ -79,11 +79,12 @@
     const bspSlidesPlaying = new Set();
     setInterval(() => bspSlidesPlaying.forEach((el) => { if (el.isConnected && el.getAttribute('src')) bspSlidesAlign(el); else bspSlidesPlaying.delete(el); }), 200);
 
-    /** Met les vidéos/sons d'une boîte dans l'état demandé. play = { clé: {on, pos, at} }. */
+    /** Met les vidéos/sons d'une boîte dans l'état demandé. play = { clé: {on, pos, at, loop} }. */
     function bspSlidesSyncMedia(box, play, opts) {
       box.querySelectorAll('[data-media]').forEach((el) => {
         const st = (play && play[el.dataset.media]) || { on: false, pos: 0 };
         // Horloge pas encore mesurée : on compte depuis la réception du message.
+        if (st.loop != null) el.loop = !!st.loop; // bouton « Boucle » : sans recharger la vidéo
         const same = el._bspSync && el._bspSync.raw === st.at + '|' + st.pos + '|' + st.on;
         if (!same) el._bspSync = { on: !!st.on, pos: Number(st.pos) || 0, at: st.at && bspSlidesClock.ready ? st.at : bspSlidesNow(), raw: st.at + '|' + st.pos + '|' + st.on };
         el.volume = Math.max(0, Math.min(1, opts.vol == null ? 1 : Number(opts.vol)));
