@@ -1,0 +1,31 @@
+/* ===== Panneau « Translation » sous les paroles =====
+   - Poignée en haut du panneau : glisser pour partager l'espace paroles ↔ traduction.
+   - Bouton ▾/▸ sur le titre : replie la section (seule la barre de titre reste). */
+
+#song-translation-panel { position: relative; flex-shrink: 0; }
+
+.bsp-tr-splitter {
+  position: absolute; left: 0; right: 0; top: -9px; height: 14px; cursor: ns-resize; z-index: 2;
+  display: flex; align-items: center; justify-content: center; touch-action: none; outline: none;
+}
+.bsp-tr-splitter span {
+  width: 46px; height: 4px; border-radius: 2px; background: var(--text-secondary); opacity: .35;
+  transition: opacity .15s, background .15s, width .15s;
+}
+.bsp-tr-splitter:hover span, .bsp-tr-splitter:focus-visible span, .bsp-tr-splitter.is-dragging span {
+  opacity: 1; background: var(--accent); width: 64px;
+}
+body.bsp-tr-resizing, body.bsp-tr-resizing * { cursor: ns-resize !important; user-select: none !important; }
+
+.bsp-tr-collapse {
+  display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 0; padding: 4px 6px 4px 2px;
+  margin: -4px 0; border-radius: 6px; color: var(--text); cursor: pointer; font: inherit; min-height: 28px;
+}
+.bsp-tr-collapse:hover { background: rgba(255,255,255,.06); }
+.bsp-tr-collapse:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bsp-tr-collapse .chev { width: 12px; font-size: 11px; color: var(--text-secondary); display: inline-block; }
+
+/* Replié : seule la ligne de titre reste visible (pas d'actions, pas de champs, pas de poignée). */
+#song-translation-panel.is-collapsed { padding: 6px 10px; gap: 0; }
+#song-translation-panel.is-collapsed > :not(.bsp-tr-head) { display: none !important; }
+#song-translation-panel.is-collapsed .bsp-tr-actions { display: none !important; }

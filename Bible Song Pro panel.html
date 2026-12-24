@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/panel/27-live-preview.css">
   <link rel="stylesheet" href="css/panel/28-select-dark.css">
   <link rel="stylesheet" href="css/panel/29-setlist-subtitles.css">
+  <link rel="stylesheet" href="css/panel/30-translation-panel.css">
   <link rel="stylesheet" href="css/panel/21-ai-helper-toolbar.css">
   <link rel="stylesheet" href="css/panel/90-obs-isolated-mode.css">
   <link rel="stylesheet" href="css/panel/91-live-scripture-hud.css">
@@ -618,10 +619,12 @@
           </div>
           <textarea id="lyric-editor" placeholder="Type/Paste Lyrics here..." data-i18n-placeholder="ui_placeholder_lyrics" oninput="saveCurrentItem()"></textarea>
           <div id="song-translation-panel" style="display:none;margin-top:10px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,0.02);padding:10px;flex-direction:column;gap:10px">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <strong style="font-size:12px;color:var(--text)">Translation</strong>
+            <!-- Poignée : glisser vers le haut/bas pour partager l'espace paroles ↔ traduction -->
+            <div id="bsp-tr-splitter" class="bsp-tr-splitter" role="separator" aria-orientation="horizontal" tabindex="0" title="Glisser pour agrandir les paroles ou la traduction (double-clic : taille par défaut)" data-i18n-title="translation_splitter_title" aria-label="Redimensionner paroles / traduction"><span></span></div>
+            <div class="bsp-tr-head" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button type="button" id="bsp-tr-collapse" class="bsp-tr-collapse" onclick="bspToggleTranslationPanel()" aria-expanded="true" aria-controls="song-translation-panel" title="Masquer la section Traduction" data-i18n-title="translation_hide_title"><span class="chev" aria-hidden="true">▾</span><strong style="font-size:12px;color:var(--text)">Translation</strong></button>
               <span id="song-translation-status" style="font-size:11px;color:var(--text-secondary)">Idle</span>
-              <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+              <div class="bsp-tr-actions" style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
                 <button class="btn" type="button" style="min-height:32px;padding:0 12px;font-size:12px" onclick="handleTranslateCurrentSong()">Update Translation</button>
                 <button class="btn" type="button" style="min-height:32px;padding:0 12px;font-size:12px" onclick="removeCurrentSongTranslation()">Remove Translation</button>
               </div>
@@ -3848,6 +3851,7 @@
   <script src="js/panel/screen-mode-zone.js"></script>
   <script src="js/panel/live-preview.js"></script>
   <script src="js/panel/vmix-and-translation.js"></script>
+  <script src="js/panel/translation-panel-ui.js"></script>
   <script src="js/panel/songs-and-bible.js"></script>
   <script src="js/panel/render-and-selection.js"></script>
   <script src="js/panel/media-and-background.js"></script>
