@@ -4,6 +4,8 @@
     //   Un sous-titre GLOBAL recouvre déjà le contenu → il part dès le 1er clic (sinon rien ne
     //   bougerait à l'écran).
     function clearOutput(opts = {}) {
+      // Diapos PPTX/PDF : « Effacer » les retire aussi. Rien d'autre à l'antenne → c'est tout.
+      if (!opts.keepSlides && typeof bspSlidesClear === 'function' && bspSlidesClear() && !isLive) return;
       if (opts.withSubtitles && typeof bspSubtitleAnyLive === 'function' && bspSubtitleAnyLive()) {
         const globalUp = (typeof bspSubtitleLiveId !== 'undefined') && !!bspSubtitleLiveId;
         if (!isLive || globalUp) {

@@ -174,6 +174,7 @@
       if (!id) return;
       if (bspScreensBlanked[id]) delete bspScreensBlanked[id];
       else bspScreensBlanked[id] = true;
+      if (typeof bspSlidesOnScreenStop === 'function') bspSlidesOnScreenStop(id, !!bspScreensBlanked[id]);
       bspScreensRenderChips();
       if (typeof isLive !== 'undefined' && isLive && typeof scheduleLiveUpdate === 'function') {
         scheduleLiveUpdate();

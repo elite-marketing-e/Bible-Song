@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/panel/28-select-dark.css">
   <link rel="stylesheet" href="css/panel/29-setlist-subtitles.css">
   <link rel="stylesheet" href="css/panel/30-translation-panel.css">
+  <link rel="stylesheet" href="css/panel/31-slides.css">
   <link rel="stylesheet" href="css/panel/21-ai-helper-toolbar.css">
   <link rel="stylesheet" href="css/panel/90-obs-isolated-mode.css">
   <link rel="stylesheet" href="css/panel/91-live-scripture-hud.css">
@@ -317,6 +318,7 @@
         <div class="tab" id="tab-songs" onclick="setSidebarTab('songs')" data-i18n="ui_tab_songs">Songs</div>
         <div class="tab" id="tab-schedule" onclick="setSidebarTab('schedule')" data-i18n="ui_tab_setlist">Setlist</div>
         <div class="tab" id="tab-subtitles" onclick="bspOpenSubtitleModal()" data-i18n="ui_tab_subtitles" title="Sous-titres" style="white-space:nowrap;text-overflow:ellipsis;padding-left:6px;padding-right:6px">Sous-titres</div>
+        <div class="tab" id="tab-slides" onclick="bspSlidesOpenTab()" data-i18n="ui_tab_slides" title="PPTX / PDF" style="white-space:nowrap;text-overflow:ellipsis;padding-left:6px;padding-right:6px">Diapos</div>
       </div>
 
       <div class="search-container">
@@ -1281,6 +1283,7 @@
       <button class="page-nav-btn active" data-side-tab="bible" onclick="switchBottomNavSidebarTab('bible')" data-i18n="ui_tab_bible">Bible</button>
       <button class="page-nav-btn" data-side-tab="songs" onclick="switchBottomNavSidebarTab('songs')" data-i18n="ui_tab_songs">Songs</button>
       <button class="page-nav-btn" data-side-tab="schedule" onclick="switchBottomNavSidebarTab('schedule')" data-i18n="ui_tab_setlist">Setlist</button>
+      <button class="page-nav-btn" data-side-tab="slides" onclick="bspSlidesOpenTab()" data-i18n="ui_tab_slides">Diapos</button>
     </div>
   </div>
   <div id="footer-bible-version-popover" aria-hidden="true"></div>
@@ -3870,6 +3873,9 @@
   <script src="js/panel/tutorial-hub.js"></script>
   <script src="js/panel/subtitles.js"></script>
   <script src="js/panel/setlist-subtitles.js"></script>
+  <script src="js/panel/slides-display.js"></script>
+  <script src="js/panel/slides.js"></script>
+  <script src="js/panel/keep-awake.js"></script>
   <script src="js/panel/bootstrap-and-init.js"></script>
   <script src="js/panel/obs-isolated-layout.js"></script>
 

@@ -1303,13 +1303,14 @@
     // "advance after live" step belongs to the explicit Live action, which is how the
     // operator says "this one is done, prepare the next".
     function projectLive(trigger = false, opts = {}) {
+      const bspWasLive = isLive && livePointer ? livePointer : null;
       if (trigger) isLive = true;
       if (!isLive) return;
       // Projeter une ligne réaffiche le texte si « Effacer le texte » l'avait masqué.
       if (typeof bspSetTextHidden === 'function') bspSetTextHidden(false, { push: false });
       applyProgramDisplaySource('lyrics');
       if (!currentItem) return;
-      if (currentItem._metaKind === 'section' || currentItem._metaKind === 'subtitle') return; // sections / sous-titres : pas de projection de texte
+      if (['section', 'subtitle', 'slides'].includes(currentItem._metaKind)) return; // sections / sous-titres : pas de projection de texte
       // Projection VOLONTAIRE d'un verset/chant : il remplace aussi les sous-titres joués en isolé
       // sur un écran (le hide ciblé part AVANT l'UPDATE du nouveau contenu).
       if (trigger && typeof bspSubtitleHideIsolatedForContent === 'function') { try { bspSubtitleHideIsolatedForContent(); } catch (_) {} }
@@ -1327,6 +1328,13 @@
       const isScheduleItem = scheduleProjectIndex >= 0;
       if (isScheduleItem) {
         scheduleReturnTarget = buildScheduleRestoreTarget(currentItem);
+      }
+      // Projection volontaire : les diapos PPTX/PDF laissent la place — sauf si l'on passe juste à
+      // une autre strophe du chant déjà à l'antenne (l'écran qui montre des diapos les garde).
+      if (trigger && typeof bspSlidesOnContent === 'function') {
+        const same = !!bspWasLive && bspWasLive.kind === (isBible ? 'bible' : 'songs') && bspWasLive.index === currentIndex &&
+          bspWasLive.source === (isScheduleItem ? 'schedule' : (isBible ? 'bible' : 'songs')) && (!isBible || bspWasLive.version === currentItem.version);
+        try { bspSlidesOnContent(same, opts.advanceSetlist === false); } catch (_) {}
       }
       liveKind = isBible ? 'bible' : 'songs';
       if (isBible) {
@@ -1385,7 +1393,7 @@
             setlistBehavior.advancePreviewAfterLive && scheduleProjectIndex < (schedule.length - 1)) {
           // Avancer jusqu'au prochain élément PROJETABLE en sautant les sections (séparateurs).
           let nextIndex = scheduleProjectIndex + 1;
-          while (nextIndex < schedule.length && schedule[nextIndex] && (schedule[nextIndex]._metaKind === 'section' || schedule[nextIndex]._metaKind === 'subtitle')) nextIndex += 1;
+          while (nextIndex < schedule.length && schedule[nextIndex] && ['section', 'subtitle', 'slides'].includes(schedule[nextIndex]._metaKind)) nextIndex += 1;
           const nextEntry = schedule[nextIndex];
           if (nextEntry) {
             scheduleReturnTarget = buildScheduleRestoreTarget(nextEntry);

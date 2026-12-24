@@ -183,9 +183,19 @@ function requestHasPair(req) {
   } catch (_) { return false; }
 }
 
+// Documents PPTX / PDF (onglet « Diapos »). L'app Electron passe --data=<dossier utilisateur> :
+// le dossier d'installation est effacé à chaque mise à jour.
+const handleSlides = require('./slides/slides').createSlides({
+  dataDir: argValue('data') ? path.join(argValue('data'), 'slides') : path.join(__dirname, 'slides-cache'),
+  hasPair: requestHasPair,
+  log
+});
+
 // Shared request handler for the HTTP (and, when certs exist, HTTPS) servers.
 function bspRequestHandler(req, res) {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+
+  if (handleSlides(req, res, urlPath)) return;
 
   // ── Médias ──
   if (urlPath.startsWith('/media/')) {

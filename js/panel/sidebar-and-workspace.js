@@ -62,6 +62,7 @@
     }
 
     function setSidebarTab(tab) {
+      if (typeof bspSlidesClose === 'function') bspSlidesClose();
       const prevTab = sidebarTab;
       saveProjectionSettingsProfileForTab(getEffectiveSettingsTargetTab());
       const useFocusedWorkspaceControls = isFocusedWorkspaceMode();

@@ -849,6 +849,13 @@
           navMirrorItems.push({ row: div, title: s.title || '', snippet: '', active: false, activate: () => { if (typeof bspSsvOpen === 'function') bspSsvOpen(s); } });
           return;
         }
+        if (s && s._metaKind === 'slides') {
+          if (!scheduleUi || typeof bspBuildSetlistSlidesRow !== 'function') return;
+          bspBuildSetlistSlidesRow(div, s, i, list);
+          frag.appendChild(div);
+          navMirrorItems.push({ row: div, title: s.title || '', snippet: '', active: false, activate: () => bspSlidesOpenEntry(s) });
+          return;
+        }
         const left = document.createElement('span');
         left.textContent = s.title;
         const right = document.createElement('div');
@@ -2175,10 +2182,16 @@
       // Entrée « sous-titre » de la setlist : elle n'a pas de diapos — elle ouvre l'espace
       // sous-titre à droite (aperçu / Live / écrans) sans toucher à l'élément courant.
       if (list[i] && list[i]._metaKind === 'subtitle') {
+        if (typeof bspSlidesClose === 'function') bspSlidesClose();
         if (typeof bspSsvOpen === 'function') bspSsvOpen(list[i]);
         return;
       }
       if (typeof bspSsvClose === 'function') bspSsvClose();
+      if (list[i] && list[i]._metaKind === 'slides') {
+        if (typeof bspSlidesOpenEntry === 'function') bspSlidesOpenEntry(list[i]);
+        return;
+      }
+      if (typeof bspSlidesClose === 'function') bspSlidesClose();
       currentIndex = i; currentItem = list[i] || null;
       if (!currentItem) return;
       if (!getIsBibleItem(currentItem)) normalizeSongTranslationState(currentItem);

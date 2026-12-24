@@ -437,6 +437,7 @@
       target = target || 'all';
       if (target === 'all') bspSubtitleLiveId = sub.id; else bspSubtitleLiveByOutput[target] = sub.id;
       bspSubtitleBroadcast('show', sub, target);
+      if (typeof bspSlidesOnSubtitle === 'function') bspSlidesOnSubtitle(target); // le sous-titre remplace la diapo
       if (typeof showToast === 'function') showToast(bspSubtitleT('subtitle_broadcasting', 'Sous-titre diffusé') + (target !== 'all' ? ' — ' + bspSubtitleOutputName(target) : ''));
       bspSubtitleRefreshLiveUi();
       if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();

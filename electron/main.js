@@ -19,7 +19,7 @@
  *     - le relais WS/le téléphone/les médias marchent sans changement.
  */
 
-const { app, BrowserWindow, ipcMain, screen, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, shell, safeStorage, powerSaveBlocker } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -62,7 +62,7 @@ async function startServer() {
     console.log('[BSP] serveur déjà présent sur ' + BASE_URL + ' — réutilisation.');
     return;
   }
-  serverProc = fork(SERVER_SCRIPT, [`--http=${HTTP_PORT}`, `--ws=${WS_PORT}`], {
+  serverProc = fork(SERVER_SCRIPT, [`--http=${HTTP_PORT}`, `--ws=${WS_PORT}`, `--data=${app.getPath('userData')}`], {
     cwd: PROJECT_ROOT,
     stdio: ['ignore', 'inherit', 'inherit', 'ipc']
   });
@@ -193,6 +193,7 @@ function openOutputWindow(outputId, opts = {}) {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      autoplayPolicy: 'no-user-gesture-required', // vidéos des diapos avec le son, sans clic sur l'écran
       backgroundThrottling: false // un affichage ne doit jamais être throttlé (timers du fit/anim)
     }
   });
@@ -329,6 +330,14 @@ function registerIpc() {
     }
     try { fs.writeFileSync(secretsFile(), JSON.stringify(all), { mode: 0o600 }); return { ok: true }; }
     catch (err) { return { ok: false, error: String((err && err.message) || err) }; }
+  });
+  // Anti-veille : actif seulement pendant une projection (Windows le libère seul à la fermeture).
+  let awakeId = -1;
+  ipcMain.on('bsp:projecting', (e, on) => {
+    if (!panelWin || e.sender !== panelWin.webContents) return;
+    const active = awakeId !== -1 && powerSaveBlocker.isStarted(awakeId);
+    if (on && !active) awakeId = powerSaveBlocker.start('prevent-display-sleep');
+    if (!on && active) { powerSaveBlocker.stop(awakeId); awakeId = -1; }
   });
   ipcMain.on('bsp:output-visibility', (e, visible, fadeMs) => {
     const win = BrowserWindow.fromWebContents(e.sender);

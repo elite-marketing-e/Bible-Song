@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('bspDesktop', {
   listOpenOutputs: () => ipcRenderer.invoke('bsp:list-open-outputs'),
   // Page d'affichage d'un ÉCRAN : rend sa fenêtre visible/invisible en fondu (effacer = disparaître).
   setOutputVisible: (visible, fadeMs) => ipcRenderer.send('bsp:output-visibility', !!visible, Number(fadeMs) || 0),
+  // Le panneau signale qu'un contenu est à l'antenne → pas de mise en veille pendant ce temps.
+  setProjecting: (on) => ipcRenderer.send('bsp:projecting', !!on),
   info: () => ipcRenderer.invoke('bsp:info')
 });
 

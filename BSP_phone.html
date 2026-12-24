@@ -819,6 +819,24 @@
         box.appendChild(rb);
         return;
       }
+      if (e.kind === 'slides') {
+        // Document PPTX/PDF : un tap le projette partout, un 2e l'arrête ; ← → changent de diapo.
+        var sl = (sync.slidesLive || {})[e.deckId];
+        var act = function (a) { return function () { send({ type: 'PHONE_SLIDES', deckId: e.deckId, action: a }); }; };
+        var rs = rowButton((sl ? '● ' : '') + e.title, sl ? sl.n + ' / ' + sl.count : 'DIAPOS', act('toggle'));
+        if (sl) rs.style.borderColor = '#ff453a';
+        box.appendChild(rs);
+        if (sl) {
+          var nv = document.createElement('div'); nv.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px';
+          [['prev', '← Précédente'], ['next', 'Suivante →']].forEach(function (x) {
+            var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1];
+            b.style.cssText = 'min-height:52px;border-radius:12px;border:1px solid #ff453a;background:transparent;color:inherit;font:inherit;font-weight:700';
+            b.addEventListener('click', act(x[0])); nv.appendChild(b);
+          });
+          box.appendChild(nv);
+        }
+        return;
+      }
       box.appendChild(rowButton(e.title, e.kind === 'bible' ? 'BIBLE' : 'CHANT', function () {
         setlistSel.i = e.i; setlistSel.slides = [];
         send({ type: 'PHONE_SETLIST_GET', i: e.i });

@@ -26,3 +26,6 @@ saved configurations/
 Thumbs.db
 .vscode/
 .idea/
+
+# Documents PPTX/PDF importés (données de l'utilisateur)
+server/slides-cache/

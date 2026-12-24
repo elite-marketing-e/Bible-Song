@@ -284,6 +284,7 @@
     }
     function bspSsvOpen(entry) {
       if (!bspSsvIsEntry(entry) || !bspSsvSubOf(entry)) return;
+      if (typeof bspSlidesClose === 'function') bspSlidesClose();
       const changed = bspSsvEntry !== entry;
       bspSsvEntry = entry;
       if (changed && typeof bspSubtitlePreviewOn !== 'undefined') {

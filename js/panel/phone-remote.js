@@ -155,6 +155,11 @@
           title: e.title || ('Sous-titre ' + (i + 1)),
           kind: 'subtitle',
           subId: e.subId || ''
+        } : (e && e._metaKind === 'slides') ? {
+          i,
+          title: e.title || 'Diapos',
+          kind: 'slides',
+          deckId: e.deckId || ''
         } : (e && e._metaKind === 'section') ? {
           i,
           title: e.title || '',
@@ -164,6 +169,7 @@
           title: e.title || ('Élément ' + (i + 1)),
           kind: (e._metaKind === 'bible_verse' || e.version) ? 'bible' : 'song'
         }),
+        slidesLive: (typeof bspSlidesPhoneState === 'function') ? bspSlidesPhoneState() : {},
         setlistMeta: {
           title: (typeof setlistMeta !== 'undefined' && setlistMeta.title) || '',
           comment: (typeof setlistMeta !== 'undefined' && setlistMeta.comment) || ''
@@ -194,7 +200,7 @@
         bspPhoneSyncTimer = 0;
         try {
           const msg = bspPhoneBuildSync();
-          const hash = JSON.stringify([msg.paging, msg.bibleVersions, msg.bibleLanguages, msg.songs, msg.setlist, msg.setlistMeta, msg.subtitles, msg.subtitleLiveId, msg.subtitleLiveByOutput, msg.subtitleOutputs]);
+          const hash = JSON.stringify([msg.paging, msg.bibleVersions, msg.bibleLanguages, msg.songs, msg.setlist, msg.setlistMeta, msg.subtitles, msg.subtitleLiveId, msg.subtitleLiveByOutput, msg.subtitleOutputs, msg.slidesLive]);
           if (hash === bspPhoneSyncLastHash) return;
           bspPhoneSyncLastHash = hash;
           bspPhoneReply(msg);
@@ -410,6 +416,12 @@
 
         if (type === 'PHONE_CLEAR') {
           if (typeof clearOutput === 'function') clearOutput({ fade: true, withSubtitles: true });
+          return;
+        }
+
+        // ── Diapos PPTX/PDF de la setlist : projeter/arrêter, avancer, reculer ──
+        if (type === 'PHONE_SLIDES') {
+          if (typeof bspSlidesPhoneAction === 'function') bspSlidesPhoneAction(String(payload.deckId || ''), String(payload.action || ''));
           return;
         }
 

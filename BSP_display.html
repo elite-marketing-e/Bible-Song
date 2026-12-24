@@ -102,6 +102,7 @@
     })();
   </script>
   <script src="js/panel/subtitles.js"></script>
+  <script src="js/panel/slides-display.js"></script>
   <script>
     'use strict';
 
@@ -253,7 +254,7 @@
     // Marqueur de build VISIBLE : permet de vérifier que c'est bien le dernier code qui
     // tourne (et non une version en cache OBS/Electron). Affiché 6 s en bas à gauche au
     // chargement, loggé en console, et repris dans l'overlay debug.
-    const BSP_BUILD = 'BUILD-20 · 2026-11-21 (fond : apparaît même si la fenêtre d’écran ne reçoit pas d’images)';
+    const BSP_BUILD = 'BUILD-21 · 2026-12-24 (diapos PPTX/PDF)';
     // Le tampon de build VERT n'apparaît plus automatiquement sur les écrans (demandé : sorties
     // propres). Il reste loggé en console et repris dans l'overlay debug (touche « d ») pour
     // vérifier au besoin que c'est bien le dernier code qui tourne.
@@ -447,7 +448,16 @@
     // qu'un contenu ou un sous-titre arrive. N'envoie l'IPC que sur CHANGEMENT d'état (les UPDATE
     // peuvent arriver ~30/s). Sans Electron (navigateur, OBS) : no-op.
     let bspWinVisible = true;
+    let bspWinWanted = true; // ce que veut le contenu (verset/chant/sous-titre), sous une diapo
     function bspSetWindowVisible(visible, fadeMs) {
+      bspWinWanted = !!visible;
+      bspApplyWindowVisible(fadeMs);
+    }
+    // Une diapo garde la fenêtre visible ; un écran « arrêté » la garde cachée, même si le chant
+    // continue d'avancer sur les autres écrans.
+    function bspApplyWindowVisible(fadeMs) {
+      const slide = (typeof bspSlidesMode === 'function') ? bspSlidesMode() : null;
+      const visible = slide === 'slide' ? true : (slide === 'blank' ? false : bspWinWanted);
       const api = window.bspDesktop;
       if (!api || typeof api.setOutputVisible !== 'function') return;
       if (typeof BSP_OUTPUT_ID === 'undefined' || BSP_OUTPUT_ID === 'obs') return;
@@ -692,6 +702,10 @@
             bspDisplaySubtitle(d.action, mineSub, !!d.target);
             break;
           }
+          case 'SLIDES':
+            // Diapo PPTX/PDF : couche plein écran AU-DESSUS du reste, avec sa propre séquence.
+            if (typeof bspSlidesDisplay === 'function') bspSlidesDisplay(d);
+            break;
           case 'UPDATE': {
             hasSynced = true;
             if (!acceptSeq(d.seq)) return;
