@@ -13,7 +13,7 @@
       ui_tab_slides: 'Slides', slides_import: '+ Import a PPTX or PDF', slides_import_hint: 'or drop the file here', slides_import_short: 'Import',
       slides_empty_title: 'No document yet', slides_empty_text: 'Import a PowerPoint or a PDF: it stays in this list, ready to project.',
       slides_pick: 'Choose a document on the left.', slides_bad_pair: 'The server refused the pairing code. Open the panel with the new link shown on the main PC.', slides_no_server: 'The slide reader needs the app’s server. Open the panel from the EEAM_BibleSong Pro app.',
-      slides_count: '{n} slides', slides_count_1: '1 slide', slides_pages: '{n} pages', slides_pages_1: '1 page', slides_converting: 'Preparing the slides…', slides_uploading: 'Importing… {n} %',
+      slides_count: '{n} slides', slides_count_1: '1 slide', slides_pages: '{n} pages', slides_pages_1: '1 page', slides_converting: 'Preparing the slides…', slides_uploading: 'Importing… {n} %', slides_prog_wait: 'Waiting…', slides_prog_open: 'Opening the file…', slides_prog: 'Preparing {p} % · slide {n} of {total}', slides_cancel: 'Cancel the import', slides_cancelled: 'Import cancelled', slides_fonts_1: '1 missing font', slides_fonts_n: '{n} missing fonts', slides_fonts_text: 'Not on this PC: {names}. PowerPoint used another font instead, so the texts may look different.', slides_fonts_help: 'Install the font, close PowerPoint, then convert again. Or import the document as a PDF made on the PC where it looks right.', slides_fonts_redo: 'Convert again', slides_fonts_ok: 'Hide',
       slides_bad_type: 'This file is not a PPTX or a PDF.', slides_too_large: 'This file is too large (500 MB maximum).', slides_import_failed: 'The import failed. Try again.',
       slides_err_noppt: 'PowerPoint is not installed on this PC, so this file cannot be converted. Save it as a PDF, then import the PDF.', slides_err_convert: 'This document could not be converted. It may be protected by a password or damaged.', slides_err_reload: 'The last version could not be read. The previous one is still shown.', slides_retry: 'Try again',
       slides_edit: 'Edit the slide', slides_open_ppt: 'Open in PowerPoint', slides_open_ppt_done: 'Save in PowerPoint: the slides reload by themselves.', slides_open_ppt_local: 'This only works on the PC where the app runs.', slides_copy: 'Save a copy', slides_delete: 'Delete', slides_delete_confirm: 'Remove “{name}” from the app? Your original file is not touched.', slides_delete_live: 'This document is on a screen. Stop it first.', slides_to_setlist: '+ Setlist', slides_in_setlist: 'Document added to the setlist', slides_reloaded: 'Slides reloaded',
@@ -30,7 +30,7 @@
       ui_tab_slides: 'Diapos', slides_import: '+ Importer un PPTX ou un PDF', slides_import_hint: 'ou glisse le fichier ici', slides_import_short: 'Importer',
       slides_empty_title: 'Aucun document', slides_empty_text: 'Importe un PowerPoint ou un PDF : il reste dans cette liste, prêt à projeter.',
       slides_pick: 'Choisis un document à gauche.', slides_bad_pair: 'Le serveur a refusé le code d’appairage. Ouvre le panneau avec le nouveau lien affiché sur le PC principal.', slides_no_server: 'Le lecteur de diapos a besoin du serveur de l’app. Ouvre le panneau depuis l’application EEAM_BibleSong Pro.',
-      slides_count: '{n} diapos', slides_count_1: '1 diapo', slides_pages: '{n} pages', slides_pages_1: '1 page', slides_converting: 'Préparation des diapos…', slides_uploading: 'Import… {n} %',
+      slides_count: '{n} diapos', slides_count_1: '1 diapo', slides_pages: '{n} pages', slides_pages_1: '1 page', slides_converting: 'Préparation des diapos…', slides_uploading: 'Import… {n} %', slides_prog_wait: 'En attente…', slides_prog_open: 'Ouverture du fichier…', slides_prog: 'Préparation {p} % · diapo {n} sur {total}', slides_cancel: 'Annuler l’import', slides_cancelled: 'Import annulé', slides_fonts_1: '1 police manquante', slides_fonts_n: '{n} polices manquantes', slides_fonts_text: 'Introuvable sur ce PC : {names}. PowerPoint a mis une autre police à la place : les textes peuvent être différents de l’original.', slides_fonts_help: 'Installe la police, ferme PowerPoint, puis reconvertis. Ou importe le document en PDF, créé sur le PC où il s’affiche bien.', slides_fonts_redo: 'Reconvertir', slides_fonts_ok: 'Masquer',
       slides_bad_type: 'Ce fichier n’est ni un PPTX ni un PDF.', slides_too_large: 'Ce fichier est trop lourd (500 Mo maximum).', slides_import_failed: 'L’import a échoué. Réessaie.',
       slides_err_noppt: 'PowerPoint n’est pas installé sur ce PC : ce fichier ne peut pas être converti. Enregistre-le en PDF, puis importe le PDF.', slides_err_convert: 'Ce document n’a pas pu être converti. Il est peut-être protégé par un mot de passe ou abîmé.', slides_err_reload: 'La dernière version n’a pas pu être lue. La précédente reste affichée.', slides_retry: 'Réessayer',
       slides_edit: 'Modifier la diapo', slides_open_ppt: 'Ouvrir dans PowerPoint', slides_open_ppt_done: 'Enregistre dans PowerPoint : les diapos se rechargent toutes seules.', slides_open_ppt_local: 'Possible seulement sur le PC où tourne l’application.', slides_copy: 'Enregistrer une copie', slides_delete: 'Supprimer', slides_delete_confirm: 'Retirer « {name} » de l’application ? Ton fichier d’origine n’est pas touché.', slides_delete_live: 'Ce document est sur un écran. Arrête-le d’abord.', slides_to_setlist: '+ Setlist', slides_in_setlist: 'Document ajouté à la setlist', slides_reloaded: 'Diapos rechargées',
@@ -46,7 +46,7 @@
 
     const bspSl = {
       decks: [], full: {}, cur: null, idx: {}, target: 'all', fade: 600, view: 'one', tile: 230,
-      vol: 0.8, sound: 'all', live: { all: null, by: {} }, off: {}, play: {}, loop: {}, dur: {}, drafts: {}, busy: '',
+      vol: 0.8, sound: 'all', live: { all: null, by: {} }, off: {}, play: {}, loop: {}, dur: {}, fontsOk: {}, drafts: {}, busy: '',
       tab: false, open: false, upload: null, loaded: false, offline: false, watchUntil: 0, sig: ''
     };
     (function () {
@@ -74,9 +74,10 @@
         const p = JSON.parse(localStorage.getItem(PREF) || '{}');
         ['target', 'fade', 'view', 'tile', 'vol'].forEach((k) => { if (p[k] != null) SL[k] = p[k]; });
         if (p.loop && typeof p.loop === 'object') SL.loop = p.loop;
+        if (p.fontsOk && typeof p.fontsOk === 'object') SL.fontsOk = p.fontsOk;
         if (p.voice) SL.sound = p.voice; // « sound » (v2.3.0) valait toujours « Live » : ignoré
       } catch (_) {}
-      const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ target: SL.target, fade: SL.fade, view: SL.view, tile: SL.tile, vol: SL.vol, voice: SL.sound, loop: SL.loop })); } catch (_) {} };
+      const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ target: SL.target, fade: SL.fade, view: SL.view, tile: SL.tile, vol: SL.vol, voice: SL.sound, loop: SL.loop, fontsOk: SL.fontsOk })); } catch (_) {} };
       // sessionStorage : survit au rechargement du panneau (Ctrl+R), pas à la fermeture de l'app.
       try {
         const s = JSON.parse(sessionStorage.getItem(SESSION) || 'null');
@@ -327,10 +328,15 @@
         try {
           const r = await call('');
           SL.offline = false; SL.loaded = true;
-          const sig = JSON.stringify(r.decks);
+          // L'avancement ne compte pas : il se met à jour sur place, sans redessiner l'espace de travail.
+          const sig = JSON.stringify(r.decks.map((d) => Object.assign({}, d, { progress: null })));
+          const before = new Map(SL.decks.map((d) => [d.id, d.status]));
           const moved = sig !== SL.sig; SL.sig = sig; SL.decks = r.decks;
           conv = r.decks.some((d) => d.status === 'converting');
+          syncProgress();
           for (const s of r.decks) {
+            const was = before.get(s.id);
+            if (was === 'converting' && s.status === 'ready' && fontsMissing(s).length) toast(s.name + ' — ' + fontsTitle(s));
             const mine = SL.full[s.id];
             if (s.status !== 'ready' || (mine && mine.rev === s.rev)) continue;
             if (!mine && s.id !== SL.cur && !deckLive(s.id)) continue;
@@ -362,9 +368,11 @@
           // XMLHttpRequest : le seul moyen simple d'avoir la progression de l'envoi.
           const send = (again) => {
           const x = new XMLHttpRequest();
-          SL.upload = { name: f.name, pct: 0 }; render();
-          x.upload.onprogress = (e) => { if (e.lengthComputable) { SL.upload.pct = Math.round(e.loaded / e.total * 100); const o = $('bsp-sl-up'); if (o) o.textContent = T('slides_uploading', { n: SL.upload.pct }); } };
+          let stopped = false;
+          SL.upload = { name: f.name, pct: 0, cancel: () => { stopped = true; x.abort(); } }; render();
+          x.upload.onprogress = (e) => { if (e.lengthComputable) { SL.upload.pct = Math.round(e.loaded / e.total * 100); const o = $('bsp-sl-up'); if (o) o.textContent = T('slides_uploading', { n: SL.upload.pct }); setBar($('bsp-sl-upbar'), SL.upload.pct); } };
           x.onloadend = async () => {
+            if (stopped) { SL.upload = null; toast(t('slides_cancelled')); render(); next(); return; }
             if ((x.status === 401 || !x.status) && !again && await freshPair()) { send(true); return; }
             SL.upload = null;
             let j = {}; try { j = JSON.parse(x.responseText); } catch (_) {}
@@ -585,17 +593,53 @@
       const mediaTag = (s) => { const m = (s.media || []); return (s.hidden ? ' · ' + t('slides_hidden') : '') + (m.some((x) => x.kind === 'video') ? ' · ' + t('slides_video') : m.length ? ' · ' + t('slides_audio') : ''); };
       const mmss = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
 
+      // ── Avancement : 0 à 100, ou null quand on ne peut pas encore le mesurer ──
+      const pctOf = (d) => { const g = d && d.progress; return g && g.step === 'slides' && g.total ? Math.round(g.n / g.total * 100) : null; };
+      const progText = (d, short) => { const g = d && d.progress, p = pctOf(d); return p != null ? short ? `${p} % · ${Math.min(g.n + 1, g.total)}/${g.total}` : T('slides_prog', { p, n: Math.min(g.n + 1, g.total), total: g.total }) : t(g && g.step === 'open' ? 'slides_prog_open' : g && g.step === 'wait' ? 'slides_prog_wait' : 'slides_converting'); };
+      function setBar(el, pct) {
+        if (!el) return;
+        el.classList.toggle('any', pct == null);
+        el.firstChild.style.width = pct == null ? '' : pct + '%';
+        if (pct == null) el.removeAttribute('aria-valuenow'); else el.setAttribute('aria-valuenow', pct);
+      }
+      const bar = (pct, attrs) => { const b = h('span', Object.assign({ class: 'bsp-sl-pg', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': t('slides_converting') }, attrs), h('i')); setBar(b, pct); return b; };
+      function syncProgress() {
+        SL.decks.forEach((d) => {
+          if (d.status !== 'converting') return;
+          document.querySelectorAll('[data-prog="' + d.id + '"]').forEach((e) => { if (e.classList.contains('bsp-sl-pg')) setBar(e, pctOf(d)); else e.textContent = progText(d, e.tagName === 'SMALL'); });
+        });
+      }
+
+      // ── Polices absentes du PC ──
+      const fontsMissing = (d) => (d && d.fonts) || [];
+      const fontsTitle = (d) => { const n = fontsMissing(d).length; return n === 1 ? t('slides_fonts_1') : T('slides_fonts_n', { n }); };
+      const fontsKey = (d) => fontsMissing(d).join('|');
+      const redo = (sum) => { sum.status = 'converting'; sum.progress = null; SL.watchUntil = Date.now() + 60e3; render(); call('/' + sum.id + '/retry', { method: 'POST' }).catch(() => {}).then(poll); };
+
+      const TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/></svg>';
+      const CROSS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      const iconBtn = (svg, label, on) => { const b = h('button', { type: 'button', class: 'bsp-sl-x', title: label, 'aria-label': label, onclick: on }); b.innerHTML = svg; return b; };
+      /** Premier import en cours : on l'annule sans question, le fichier d'origine n'est pas touché. */
+      const importing = (d) => d.status === 'converting' && !d.count;
+      async function cancelImport(d) {
+        try { await call('/' + d.id, { method: 'DELETE' }); } catch (e) { if (e.code !== 'unknown') { toast(t('slides_save_failed')); return; } }
+        SL.decks = SL.decks.filter((x) => x.id !== d.id); if (SL.cur === d.id) SL.cur = SL.decks[0] ? SL.decks[0].id : null;
+        toast(t('slides_cancelled')); SL.sig = ''; render(); poll();
+      }
+
       function renderSide() {
         const host = $('bsp-sl-side'); if (!host) return;
         const list = h('div', { class: 'bsp-sl-list' });
         SL.decks.forEach((d) => {
-          const lv = deckLive(d.id);
-          list.append(h('button', { type: 'button', class: 'bsp-sl-it' + (d.id === SL.cur ? ' on' : ''), 'aria-current': d.id === SL.cur ? 'true' : null, onclick: () => { SL.cur = d.id; openWorkspace(); } },
+          const lv = deckLive(d.id), conv = d.status === 'converting', warn = !conv && fontsMissing(d).length > 0;
+          const main = h('button', { type: 'button', class: 'bsp-sl-it' + (d.id === SL.cur ? ' on' : ''), 'aria-current': d.id === SL.cur ? 'true' : null, onclick: () => { SL.cur = d.id; openWorkspace(); } },
             h('span', { class: 'ic ' + d.type }, d.type === 'pdf' ? 'PDF' : 'PPTX'),
-            h('span', { class: 'tx' }, h('b', { title: d.name }, d.name), h('small', {}, d.status === 'converting' ? t('slides_converting') : d.status === 'error' ? t('slides_import_failed') : countText(d))),
-            lv ? h('em', {}, 'LIVE') : null));
+            h('span', { class: 'tx' }, h('b', { title: d.name }, d.name), h('small', { data: conv ? { prog: d.id } : {} }, conv ? progText(d, true) : d.status === 'error' ? t('slides_import_failed') : countText(d)),
+              conv ? bar(pctOf(d), { data: { prog: d.id } }) : null, warn ? h('small', { class: 'warn' }, '⚠ ' + fontsTitle(d)) : null),
+            lv ? h('em', {}, 'LIVE') : null);
+          list.append(h('div', { class: 'bsp-sl-li' }, main, importing(d) ? iconBtn(CROSS, t('slides_cancel') + ' : ' + d.name, () => cancelImport(d)) : iconBtn(TRASH, t('slides_delete') + ' : ' + d.name, () => remove(d))));
         });
-        const up = SL.upload ? h('div', { class: 'bsp-sl-up', role: 'status' }, h('b', {}, SL.upload.name), h('span', { id: 'bsp-sl-up' }, T('slides_uploading', { n: SL.upload.pct }))) : null;
+        const up = SL.upload ? h('div', { class: 'bsp-sl-up' }, h('div', { class: 'tx' }, h('b', {}, SL.upload.name), h('span', { id: 'bsp-sl-up' }, T('slides_uploading', { n: SL.upload.pct })), bar(SL.upload.pct, { id: 'bsp-sl-upbar' })), iconBtn(CROSS, t('slides_cancel') + ' : ' + SL.upload.name, () => { if (SL.upload) SL.upload.cancel(); })) : null;
         host.replaceChildren(...[up, list, h('button', { type: 'button', class: 'bsp-sl-drop', onclick: pickFile }, h('b', {}, t('slides_import')), t('slides_import_hint'))].filter(Boolean));
       }
 
@@ -693,8 +737,8 @@
         else if (!SL.decks.length && SL.loaded) out.push(message(t('slides_empty_title'), t('slides_empty_text'), btn(t('slides_import_short'), pickFile, 'ok')));
         else if (!sum) out.push(message('', SL.loaded ? t('slides_pick') : ''));
         else if (sum.status === 'error') out.push(message(sum.name, t(sum.error === 'no-powerpoint' ? 'slides_err_noppt' : 'slides_err_convert'),
-          h('div', { class: 'row' }, btn(t('slides_retry'), () => { sum.status = 'converting'; render(); call('/' + sum.id + '/retry', { method: 'POST' }).catch(() => {}).then(poll); }, 'ok'), btn(t('slides_delete'), () => remove(sum)))));
-        else if (!d || !d.slides.length) { out.push(message(sum.name, t('slides_converting'))); if (sum.status === 'ready') fetchNow(sum.id); }
+          h('div', { class: 'row' }, btn(t('slides_retry'), () => redo(sum), 'ok'), btn(t('slides_delete'), () => remove(sum)))));
+        else if (!d || !d.slides.length) { out.push(sum.status === 'converting' ? message(sum.name, '', h('p', { data: { prog: sum.id } }, progText(sum)), bar(pctOf(sum), { data: { prog: sum.id } }), importing(sum) ? btn(t('slides_cancel'), () => cancelImport(sum)) : null) : message(sum.name, t('slides_converting'))); if (sum.status === 'ready') fetchNow(sum.id); }
         else out.push(...workspace(d, sum));
         out.push(h('div', { class: 'bsp-sl-foot' },
           h('div', { class: 'cap' }, h('span', {}, t('slides_screens')), btn(t('slides_clear_all'), clearAll, 'sm')),
@@ -719,7 +763,7 @@
       function remove(d) {
         if (deckLive(d.id)) { toast(t('slides_delete_live')); return; }
         showConfirm(t('slides_delete'), T('slides_delete_confirm', { name: d.name }), async () => {
-          try { await call('/' + d.id, { method: 'DELETE' }); delete SL.full[d.id]; delete SL.drafts[d.id]; Object.keys(SL.loop).forEach((k) => { if (k.startsWith(d.id + '/')) delete SL.loop[k]; }); savePrefs(); SL.decks = SL.decks.filter((x) => x.id !== d.id); if (SL.cur === d.id) SL.cur = SL.decks[0] ? SL.decks[0].id : null; }
+          try { await call('/' + d.id, { method: 'DELETE' }); delete SL.full[d.id]; delete SL.drafts[d.id]; delete SL.fontsOk[d.id]; Object.keys(SL.loop).forEach((k) => { if (k.startsWith(d.id + '/')) delete SL.loop[k]; }); savePrefs(); SL.decks = SL.decks.filter((x) => x.id !== d.id); if (SL.cur === d.id) SL.cur = SL.decks[0] ? SL.decks[0].id : null; }
           catch (e) { toast(t(e.code === 'locked' ? 'slides_locked' : 'slides_save_failed')); }
           SL.sig = ''; render(); poll();
         });
@@ -739,6 +783,9 @@
           ppt ? h('a', { class: 'bsp-sl-b', href: api('/' + d.id + '/file'), download: d.file }, t('slides_copy')) : null,
           btn(t('slides_delete'), () => remove(d))));
         if (d.error === 'reload' || sum.error === 'reload') out.push(h('p', { class: 'bsp-sl-warn' }, t('slides_err_reload')));
+        if (fontsMissing(sum).length && sum.status !== 'converting' && SL.fontsOk[d.id] !== fontsKey(sum)) out.push(h('div', { class: 'bsp-sl-warn bsp-sl-fonts', role: 'status' },
+          h('div', {}, h('b', {}, '⚠ ' + fontsTitle(sum)), h('p', {}, T('slides_fonts_text', { names: fontsMissing(sum).join(', ') })), h('p', {}, t('slides_fonts_help'))),
+          h('div', { class: 'row' }, btn(t('slides_fonts_redo'), () => redo(sum), 'ok', { disabled: !!r || saving }), btn(t('slides_fonts_ok'), () => { SL.fontsOk[d.id] = fontsKey(sum); savePrefs(); render(); }))));
 
         // Barre de commande, toujours au-dessus de la diapo.
         const tg = targets(), mine = tg.some((x) => shownOn(x) === d.id) && tg.every((x) => shownOn(x) === d.id || screenStopped(x)), busy = !mine && tg.some(busyOther);

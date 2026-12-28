@@ -10,6 +10,11 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 $hadPpt = @(Get-Process POWERPNT -ErrorAction SilentlyContinue).Count -gt 0
 $app = $null; $pres = $null
 
+# Tells the server how far we are, and stops when it asks to (import cancelled in the panel).
+function Step($n, $total) {
+  if (Test-Path (Join-Path $a.outDir 'stop')) { throw 'cancelled' }
+  try { [IO.File]::WriteAllText((Join-Path $a.outDir 'progress.txt'), "$n/$total") } catch {}
+}
 function Get-TextKind($sh) {
   # Editable = plain shape or placeholder carrying text (not tables, charts, SmartArt, groups, media).
   try { if ($sh.HasTextFrame -and $sh.Type -ne 6 -and $sh.Type -ne 16 -and $sh.Visible) { return $true } } catch {}
@@ -43,6 +48,7 @@ try {
   try { $app.AutomationSecurity = 3 } catch {}
   $app.DisplayAlerts = 1
   $pres = $app.Presentations.Open([string]$a.file, 0, 0, 0)
+  Step 0 ([int]$pres.Slides.Count)
   $W = [double]$pres.PageSetup.SlideWidth; $H = [double]$pres.PageSetup.SlideHeight
   $dirty = New-Object 'System.Collections.Generic.HashSet[int]'
   $all = $true
@@ -97,8 +103,9 @@ try {
   } elseif ($a.saveAs) { $pres.SaveAs([string]$a.saveAs, 24) }
 
   $pw = [int]$a.width; $ph = [int][Math]::Round($pw * $H / $W)
-  $slides = @()
+  $slides = @(); $total = [int]$pres.Slides.Count
   foreach ($sl in $pres.Slides) {
+    Step $slides.Count $total
     $sid = [int]$sl.SlideID
     $do = $all -or $dirty.Contains($sid)
     $m = [ordered]@{ sid = $sid; hidden = [bool]$sl.SlideShowTransition.Hidden; done = $do; boxes = @(); media = @(); bg = $false }

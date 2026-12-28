@@ -13,7 +13,24 @@
 .bsp-sl-it .ic.pdf, .bsp-sl-ic.pdf { background: #b91c1c; }
 .bsp-sl-ic { align-self: center; }
 .bsp-sl-it em { flex: none; font-style: normal; background: #d92d20; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .05em; border-radius: 4px; padding: 2px 6px; }
-.bsp-sl-up { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 10px; background: rgba(10, 132, 255, .14); font-size: 12.5px; color: var(--text); }
+.bsp-sl-li { display: flex; align-items: center; gap: 2px; flex: none; }
+.bsp-sl-li .bsp-sl-it { flex: 1; min-width: 0; }
+.bsp-sl-it small { display: block; }
+.bsp-sl-it small.warn { color: #f5a524; font-weight: 600; }
+.bsp-sl-x { flex: none; display: grid; place-items: center; width: 30px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--text-secondary); cursor: pointer; }
+.bsp-sl-x:hover, .bsp-sl-x:focus-visible { background: rgba(217, 45, 32, .18); border-color: rgba(217, 45, 32, .6); color: #ff6b5e; }
+.bsp-sl-pg { display: block; position: relative; height: 5px; margin-top: 5px; border-radius: 3px; background: rgba(127, 127, 135, .35); overflow: hidden; }
+.bsp-sl-pg i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .4s ease; }
+.bsp-sl-pg.any i { width: 30%; animation: bsp-sl-any 1.4s ease-in-out infinite alternate; }
+@keyframes bsp-sl-any { from { margin-left: 0; } to { margin-left: 70%; } }
+@media (prefers-reduced-motion: reduce) { .bsp-sl-pg.any i { animation-duration: 6s; } }
+.bsp-sl-msg .bsp-sl-pg { width: min(340px, 80%); height: 8px; margin: 4px 0 14px; }
+.bsp-sl-fonts { display: flex; align-items: center; gap: 14px; }
+.bsp-sl-fonts > div:first-child { flex: 1; min-width: 0; }
+.bsp-sl-fonts p { margin: 3px 0 0; font-size: 12.5px; }
+.bsp-sl-fonts .row { display: flex; gap: 8px; flex: none; }
+.bsp-sl-up .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bsp-sl-up { display: flex; align-items: center; gap: 6px; padding: 10px; border-radius: 10px; background: rgba(10, 132, 255, .14); font-size: 12.5px; color: var(--text); }
 .bsp-sl-up b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bsp-sl-drop { flex: none; border: 1.5px dashed var(--text-secondary); border-radius: 12px; padding: 14px 10px; background: none; color: var(--text-secondary); font: inherit; font-size: 12.5px; text-align: center; cursor: pointer; }
 .bsp-sl-drop b { display: block; color: var(--text); font-size: 13.5px; }

@@ -167,6 +167,30 @@ function extractMedia(pptx, mediaDir, wanted, geometry) {
   } finally { zip.close(); }
   return result;
 }
+/** Polices réellement utilisées par les textes des diapos (thème résolu). Celles incluses dans le
+ *  fichier comptent aussi : ouvert sans fenêtre, PowerPoint 2016 ne les charge pas (vérifié). */
+function usedFonts(pptx, boxFonts) {
+  const zip = new ZipReader(pptx);
+  try {
+    const theme = zip.text('ppt/theme/theme1.xml');
+    const themed = (k) => { const m = new RegExp('<a:' + k + 'Font>[\\s\\S]*?<a:latin\\s[^>]*>').exec(theme); return m ? attr(m[0].slice(m[0].lastIndexOf('<')), 'typeface') : ''; };
+    const names = new Map();
+    const add = (n) => {
+      if (/^\+mj/.test(n)) n = themed('major'); else if (/^\+mn/.test(n)) n = themed('minor');
+      if (n && !n.startsWith('+') && !names.has(n.toLowerCase())) names.set(n.toLowerCase(), n);
+    };
+    boxFonts.forEach((n) => add(String(n || '')));
+    for (const part of zip.entries.keys()) {
+      if (!/^ppt\/(slides|charts|diagrams)\/[^/]+\.xml$/.test(part)) continue;
+      // Seulement les morceaux qui portent du texte : un style jamais employé ne manque à personne.
+      for (const run of zip.text(part).matchAll(/<a:(r|fld)[ >][\s\S]*?<\/a:\1>/g)) {
+        const m = /<a:latin\s[^>]*>/.exec(run[0]);
+        if (m && /<a:t>[^<]*\S[^<]*<\/a:t>/.test(run[0])) add(attr(m[0], 'typeface'));
+      }
+    }
+    return [...names.values()].slice(0, 200);
+  } finally { zip.close(); }
+}
 function decodeURIComponentSafe(s) { try { return decodeURIComponent(s); } catch (_) { return String(s); } }
 
 function createSlides({ dataDir, hasPair, log }) {
@@ -220,10 +244,29 @@ function createSlides({ dataDir, hasPair, log }) {
   let chain = Promise.resolve();
   const queue = (job) => { const p = chain.then(job, job); chain = p.catch(() => {}); return p; };
 
+  // Conversions en cours : { id: { out, n, total } }. Les scripts écrivent « 10/22 » dans progress.txt.
+  const running = new Map();
+  function progressOf(d) {
+    if (d.status !== 'converting') return null;
+    const r = running.get(d.id);
+    if (!r) return { step: 'wait' };
+    try { const m = /^(\d+)\/(\d+)$/.exec(fs.readFileSync(path.join(r.out, 'progress.txt'), 'utf8').trim()); if (m) { r.n = Number(m[1]); r.total = Number(m[2]); } } catch (_) {}
+    return r.total ? { step: 'slides', n: r.n, total: r.total } : { step: 'open' };
+  }
+  async function missingFonts(src, meta, work) {
+    try {
+      const names = usedFonts(src, [].concat(...meta.slides.map((s) => [].concat(s.boxes || []).map((b) => b.font))));
+      if (!names.length) return [];
+      const out = path.join(work, 'fonts'); fs.mkdirSync(out);
+      return [].concat((await runScript('fonts.ps1', { names, outDir: out }, work)).missing || []);
+    } catch (e) { log('slides_fonts_error', e.message); return []; }
+  }
+
   /** Convertit le document. edits = null : tout ; sinon applique puis ne refait que l'utile. */
   async function convert(d, edits) {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'bsp-slides-'));
     const out = path.join(work, 'out'); fs.mkdirSync(out);
+    running.set(d.id, { out, n: 0, total: 0 });
     try {
       let src = fileOf(d);
       const stat0 = fs.statSync(src);
@@ -259,6 +302,10 @@ function createSlides({ dataDir, hasPair, log }) {
         } catch (_) {}
       } else { const e = new Error('no-powerpoint'); e.code = 'NOPPT'; throw e; }
 
+      // Une modification faite ici n'ajoute pas de police : inutile de revérifier.
+      const fonts = edits ? d.fonts || [] : path.extname(src).toLowerCase() === '.pptx' ? await missingFonts(src, meta, work) : [];
+      if (!decks.has(d.id)) throw new Error('cancelled');
+
       const rev = (d.rev || 0) + 1;
       const done = new Set(meta.slides.filter((s) => s.done).map((s) => s.sid));
       if (ext !== '.pdf' && done.size && path.extname(src).toLowerCase() === '.pptx') {
@@ -281,9 +328,9 @@ function createSlides({ dataDir, hasPair, log }) {
       const keep = new Set(); [...before, ...slides].forEach((s) => { keep.add(s.img); keep.add(s.th); keep.add(s.bg); });
       fs.readdirSync(imgDir).forEach((f) => { if (!keep.has(f)) { try { fs.unlinkSync(path.join(imgDir, f)); } catch (_) {} } });
       const st = fs.statSync(src);
-      Object.assign(d, { slides, rev, ar: meta.ar, engine, editable: engine === 'powerpoint', status: 'ready', error: '', mtime: st.mtimeMs, size: st.size });
+      Object.assign(d, { slides, rev, fonts, ar: meta.ar, engine, editable: engine === 'powerpoint', status: 'ready', error: '', mtime: st.mtimeMs, size: st.size });
       save(d);
-    } finally { fs.rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }, () => {}); }
+    } finally { running.delete(d.id); fs.rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }, () => {}); }
   }
 
   function startConvert(d) {
@@ -292,8 +339,8 @@ function createSlides({ dataDir, hasPair, log }) {
       if (!decks.has(d.id)) return;
       try { await convert(d, null); log('slides_ready', `${d.name} (${d.slides.length})`); }
       catch (e) {
+        if (!decks.has(d.id)) { log('slides_cancelled', d.name); return; }
         log('slides_error', e.message);
-        if (!decks.has(d.id)) return;
         // Fichier enregistré en cours de lecture : on garde l'ancienne version et on réessaie.
         const st = (() => { try { return fs.statSync(fileOf(d)); } catch (_) { return null; } })();
         if (d.slides.length) { d.status = 'ready'; d.error = 'reload'; if (st) d.mtime = st.mtimeMs; } else { d.status = 'error'; d.error = e.code === 'NOPPT' ? 'no-powerpoint' : e.message; }
@@ -314,7 +361,7 @@ function createSlides({ dataDir, hasPair, log }) {
     startConvert(d);
   }
 
-  const summary = (d) => ({ id: d.id, name: d.name, type: d.type, status: d.status, error: d.error, rev: d.rev || 0, count: (d.slides || []).length, editable: !!d.editable, ar: d.ar, thumb: d.slides && d.slides[0] ? d.slides[0].th : '', createdAt: d.createdAt });
+  const summary = (d) => ({ id: d.id, name: d.name, type: d.type, status: d.status, error: d.error, rev: d.rev || 0, count: (d.slides || []).length, editable: !!d.editable, fonts: d.fonts || [], progress: progressOf(d), ar: d.ar, thumb: d.slides && d.slides[0] ? d.slides[0].th : '', createdAt: d.createdAt });
   const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(obj)); };
   const isLocal = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(String((req.socket && req.socket.remoteAddress) || ''));
 
@@ -443,6 +490,17 @@ function createSlides({ dataDir, hasPair, log }) {
     const action = m[2] || '';
 
     if (!action && req.method === 'GET') { checkChanged(d); json(res, 200, d); return true; }
+    if (!action && req.method === 'DELETE' && d.status === 'converting') {
+      // Import en cours : le document disparaît tout de suite, le script s'arrête à la diapo
+      // suivante (en refermant PowerPoint proprement), puis le dossier est effacé.
+      decks.delete(d.id);
+      try { fs.unlinkSync(path.join(dirOf(d.id), 'deck.json')); } catch (_) {}
+      const r = running.get(d.id);
+      if (r) { try { fs.writeFileSync(path.join(r.out, 'stop'), ''); } catch (_) {} }
+      queue(() => new Promise((resolve) => fs.rm(dirOf(d.id), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }, resolve)));
+      json(res, 200, { ok: true });
+      return true;
+    }
     if (!action && req.method === 'DELETE') {
       queue(() => new Promise((resolve) => {
         fs.rm(dirOf(d.id), { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }, (err) => {

@@ -4,6 +4,11 @@ param([string]$ArgsFile)
 $ErrorActionPreference = 'Stop'
 $enc = New-Object System.Text.UTF8Encoding($false)
 $a = [IO.File]::ReadAllText($ArgsFile, $enc) | ConvertFrom-Json
+# Tells the server how far we are, and stops when it asks to (import cancelled in the panel).
+function Step($n, $total) {
+  if (Test-Path (Join-Path $a.outDir 'stop')) { throw 'cancelled' }
+  try { [IO.File]::WriteAllText((Join-Path $a.outDir 'progress.txt'), "$n/$total") } catch {}
+}
 try {
   Add-Type -AssemblyName System.Runtime.WindowsRuntime
   [void][Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
@@ -18,6 +23,7 @@ try {
   $doc = Wait-Op ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)) ([Windows.Data.Pdf.PdfDocument])
   $slides = @(); $ar = 0
   for ($i = 0; $i -lt $doc.PageCount; $i++) {
+    Step $i $doc.PageCount
     $page = $doc.GetPage($i)
     $r = $page.Size.Width / $page.Size.Height
     if ($i -eq 0) { $ar = $r }

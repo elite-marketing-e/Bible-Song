@@ -16,16 +16,20 @@
     }
 
     // Finds the page's lines inside the content lines, comparing trimmed text so that
-    // indentation differences don't defeat the match. Returns null when missing, and
-    // 'ambiguous' when the same block appears more than once (a repeated chorus), because
-    // replacing the wrong copy would be worse than doing nothing.
-    function bspLocatePageRange(contentLines, pageLines) {
+    // indentation differences don't defeat the match. Returns null when missing. When the same
+    // block appears more than once (repeated line or chorus), `expectedStart` — the content
+    // line this very slide comes from, see bspPageContentStart — picks the right copy;
+    // without it the answer stays 'ambiguous', since replacing the wrong copy would be
+    // worse than doing nothing.
+    function bspLocatePageRange(contentLines, pageLines, expectedStart) {
       const norm = (s) => String(s == null ? '' : s).trim();
       const target = pageLines.map(norm).filter(l => l !== '');
       if (!target.length) return null;
 
       const matches = [];
       for (let i = 0; i < contentLines.length; i++) {
+        // A run never starts on a blank line, otherwise the block after it would count twice.
+        if (norm(contentLines[i]) === '') continue;
         let j = i, k = 0;
         while (j < contentLines.length && k < target.length) {
           const line = norm(contentLines[j]);
@@ -35,10 +39,37 @@
         }
         if (k === target.length) {
           matches.push({ start: i, end: j - 1 });
-          if (matches.length > 1) return 'ambiguous';
         }
       }
-      return matches.length === 1 ? matches[0] : null;
+      if (matches.length > 1) return matches.find(m => m.start === expectedStart) || 'ambiguous';
+      return matches[0] || null;
+    }
+
+    // Content line where slide `pageIndex` starts. The slides hold the song's lines in order
+    // (minus the filtered ones), so walking both together tells identical lines apart.
+    // Returns -1 when a line can't be followed: the caller must then not guess.
+    function bspPageContentStart(contentLines, pages, pageIndex) {
+      const norm = (s) => String(s == null ? '' : s).trim();
+      const same = (raw, want) => {
+        const line = norm(raw);
+        if (line === want) return true;
+        // Section headers are rewritten when slides are built ("1. Text" → "1: Text" or "Text").
+        const num = parseSongVerseHeader(line, true);
+        if (num && (want === norm(`${num.number}: ${num.text}`) || want === num.text)) return true;
+        const named = parseNamedSongSectionHeader(line);
+        return !!(named && named.text && want === named.text);
+      };
+      let at = 0;
+      for (let p = 0; p <= pageIndex; p++) {
+        const lines = bspSplitLines(pages[p] && pages[p].raw).map(norm).filter(l => l !== '');
+        for (let n = 0; n < lines.length; n++) {
+          while (at < contentLines.length && !same(contentLines[at], lines[n])) at++;
+          if (at >= contentLines.length) return -1;
+          if (p === pageIndex) return at;
+          at++;
+        }
+      }
+      return -1;
     }
 
     function bspCommitQuickEdit(item, pageIndex, newText) {
@@ -48,7 +79,8 @@
       if (!page) return { ok: false, reason: 'no-page' };
 
       const contentLines = bspSplitLines(item.content || '');
-      const range = bspLocatePageRange(contentLines, bspSplitLines(page.raw || ''));
+      const range = bspLocatePageRange(contentLines, bspSplitLines(page.raw || ''),
+        bspPageContentStart(contentLines, pages, pageIndex));
       if (range === 'ambiguous') return { ok: false, reason: 'ambiguous' };
       if (!range) return { ok: false, reason: 'not-found' };
 
