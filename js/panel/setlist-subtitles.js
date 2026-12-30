@@ -10,6 +10,7 @@
     // « Modifier les paramètres » (le pop-up des sous-titres, ouvert sur cette fiche).
 
     let bspSsvEntry = null;      // entrée de setlist ouverte dans l'espace de droite
+    let bspSsvScreen = 'all';    // écran montré par l'aperçu : 'all' (tous) ou un outputId
     let bspSsvPersistTimer = 0;
     let bspSsvResizeObs = null;
 
@@ -309,9 +310,25 @@
       const el = document.getElementById('bsp-ssv');
       if (el) el.replaceChildren();
     }
+    // Le sous-titre tel qu'il sort sur l'écran choisi dans la petite liste de l'aperçu.
+    function bspSsvPreviewSub(sub) {
+      return (sub && bspSsvScreen !== 'all') ? bspSubtitleMergeForOutput(sub, bspSsvScreen) : sub;
+    }
+    // Choix d'un écran : l'aperçu montre SON design ; s'il était lancé, il rejoue l'entrée.
+    function bspSsvSetScreen(id) {
+      bspSsvScreen = id;
+      const wasOn = !!bspSubtitlePreviewOn;
+      if (bspSubtitlePreviewTimer) { clearTimeout(bspSubtitlePreviewTimer); bspSubtitlePreviewTimer = 0; }
+      bspSubtitlePreviewOn = false;
+      bspSsvRender();
+      if (wasOn) document.getElementById('bsp-ssv-preview-btn')?.click();
+      document.getElementById('bsp-ssv-screen')?.focus();
+    }
     function bspSsvEditSettings() {
       const sub = bspSsvSubOf(bspSsvEntry);
       if (!sub) return;
+      // On règle l'écran que l'on regarde.
+      if (bspSsvScreen !== 'all') bspSubtitleDesignOutput = bspSsvScreen;
       bspSubtitleSelectedId = sub.id;
       if (typeof bspSubtitleWork !== 'undefined') bspSubtitleWork = null;
       if (typeof bspOpenSubtitleModal === 'function') bspOpenSubtitleModal();
@@ -354,6 +371,9 @@
       if (!el) return;
       if (!sub) { bspSsvClose(); return; }
       el.replaceChildren();
+      const outputs = bspSubtitleOutputList();
+      if (bspSsvScreen !== 'all' && !outputs.some(([id]) => id === bspSsvScreen)) bspSsvScreen = 'all'; // écran retiré
+      const shownSub = bspSsvPreviewSub(sub);
 
       // En-tête : fiche + « Modifier les paramètres »
       const head = document.createElement('div'); head.className = 'bsp-ssv__head';
@@ -377,7 +397,15 @@
       const pvHead = document.createElement('div'); pvHead.className = 'bsp-ssv__preview-head';
       const pvLabel = document.createElement('span'); pvLabel.className = 'bsp-ssv__label'; pvLabel.textContent = bspSsvT('setlist_subtitle_preview', 'Aperçu du sous-titre');
       const ptag = document.createElement('span'); ptag.className = 'bsp-ssv__ptag'; ptag.id = 'bsp-ssv-ptag';
-      pvHead.appendChild(pvLabel); pvHead.appendChild(ptag);
+      const scr = document.createElement('select'); scr.id = 'bsp-ssv-screen'; scr.className = 'bsp-ssv__input bsp-ssv__screen-pick';
+      scr.title = bspSsvT('setlist_subtitle_pick', 'Écran à prévisualiser et à jouer');
+      scr.setAttribute('aria-label', scr.title);
+      [['all', bspSsvT('setlist_subtitle_pick_all', 'Tous les écrans')]].concat(outputs).forEach(([id, name]) => {
+        const o = document.createElement('option'); o.value = id; o.textContent = name; o.selected = id === bspSsvScreen;
+        scr.appendChild(o);
+      });
+      scr.onchange = () => bspSsvSetScreen(scr.value);
+      pvHead.appendChild(pvLabel); pvHead.appendChild(ptag); pvHead.appendChild(scr);
       const stage = document.createElement('div'); stage.className = 'bsp-ssv__stage'; stage.id = 'bsp-ssv-stage';
       const btns = document.createElement('div'); btns.className = 'bsp-ssv__btns';
       const pBtn = document.createElement('button'); pBtn.type = 'button'; pBtn.id = 'bsp-ssv-preview-btn';
@@ -390,8 +418,8 @@
       const ct = document.createElement('section'); ct.className = 'bsp-ssv__content';
       const ctLabel = document.createElement('span'); ctLabel.className = 'bsp-ssv__label'; ctLabel.textContent = bspSsvT('setlist_subtitle_content', 'Contenu');
       ct.appendChild(ctLabel);
-      const mdl = (window.bspLtx && window.bspLtx.model(sub)) || null;
-      const anim = mdl ? bspSubtitleT('subtitle_model_' + sub.preset.id, mdl.t) : sub.animMode === 'segmented' ? bspSsvT('setlist_subtitle_anim_seg', 'Segmentée') : ((sub.anim && sub.anim.template) || 'fade');
+      const mdl = (window.bspLtx && window.bspLtx.model(shownSub)) || null;
+      const anim = mdl ? bspSubtitleT('subtitle_model_' + shownSub.preset.id, mdl.t) : shownSub.animMode === 'segmented' ? bspSsvT('setlist_subtitle_anim_seg', 'Segmentée') : ((shownSub.anim && shownSub.anim.template) || 'fade');
       // Catégorie / Libellé / Texte : modifiables directement ici (le reste via le pop-up).
       const typeSel = document.createElement('select');
       typeSel.id = 'bsp-ssv-in-type'; typeSel.className = 'bsp-ssv__input';
@@ -418,7 +446,7 @@
       valueIn.oninput = () => bspSsvEditText('value', valueIn.value);
       ct.appendChild(bspSsvEditField(bspSsvT('setlist_subtitle_f_value', 'Texte'), valueIn));
       ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_photo', 'Photo'), (sub.image && sub.image.on && sub.image.ref) ? bspSsvT('setlist_subtitle_photo_yes', 'Oui (banque média)') : bspSsvT('setlist_subtitle_photo_no', 'Aucune')));
-      ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_pos', 'Position'), bspSsvPositionLabel(sub.position)));
+      ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_pos', 'Position'), bspSsvPositionLabel(shownSub.position)));
       ct.appendChild(bspSsvField(bspSsvT('setlist_subtitle_f_anim', 'Animation'), anim));
       const hint = document.createElement('span'); hint.className = 'bsp-ssv__hint';
       hint.textContent = bspSsvT('setlist_subtitle_hint2', 'Photo, position, animation et design : « Modifier les paramètres ».');
@@ -436,16 +464,16 @@
       pBtn.onclick = () => {
         const cur = bspSsvSubOf(bspSsvEntry);
         if (!cur) return;
-        bspSubtitlePreviewToggle(stage, cur, pBtn);
+        bspSubtitlePreviewToggle(stage, bspSsvPreviewSub(cur), pBtn);
         bspSsvPaintPreviewState();
       };
       lBtn.onclick = () => {
         const cur = bspSsvSubOf(bspSsvEntry);
-        if (cur) bspSubtitleToggleLive(cur.id, 'all');
+        if (cur) bspSubtitleToggleLive(cur.id, bspSsvScreen);
       };
 
       // Rendu statique initial de l'aperçu (atténué tant que l'aperçu n'est pas lancé).
-      bspSubtitleRenderStage(stage, sub);
+      bspSubtitleRenderStage(stage, shownSub);
       bspSsvPaintPreviewState();
       bspSsvRefreshLive();
       if (typeof ResizeObserver === 'function') {
@@ -458,7 +486,7 @@
             const cur = bspSsvSubOf(bspSsvEntry);
             if (!cur) return;
             const st = document.getElementById('bsp-ssv-stage');
-            if (st && !(st.querySelector('[data-sub-card]') && bspSubtitlePreviewTimer)) bspSubtitleRenderStage(st, cur);
+            if (st && !(st.querySelector('[data-sub-card]') && bspSubtitlePreviewTimer)) bspSubtitleRenderStage(st, bspSsvPreviewSub(cur));
             bspSsvRenderScreens();
           });
         });
@@ -525,10 +553,12 @@
       const sub = bspSsvSubOf(bspSsvEntry);
       const lBtn = document.getElementById('bsp-ssv-live-btn');
       if (sub && lBtn && typeof bspStyleSubtitleLiveBtn === 'function') {
-        const isLive = bspSubtitleLiveId === sub.id;
-        const other = (bspSubtitleLiveId && bspSubtitleLiveId !== sub.id) ? bspSubtitleLiveId : null;
+        const liveId = bspSubtitleLiveFor(bspSsvScreen);
+        const isLive = liveId === sub.id;
+        const other = (liveId && !isLive) ? liveId : null;
         bspStyleSubtitleLiveBtn(lBtn, isLive, other);
-        lBtn.textContent = lBtn.textContent + ' — ' + bspSsvT('setlist_subtitle_all_screens', 'tous les écrans');
+        const where = bspSsvScreen === 'all' ? null : bspSubtitleOutputList().find(([id]) => id === bspSsvScreen);
+        lBtn.textContent = lBtn.textContent + ' — ' + (where ? where[1] : bspSsvT('setlist_subtitle_all_screens', 'tous les écrans'));
       }
       if (sub) bspSsvRenderScreens();
     }

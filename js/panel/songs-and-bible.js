@@ -1348,6 +1348,7 @@
         livePointer = {
           kind: 'songs',
           index: currentIndex,
+          songId: currentItem.id || null, // retrouve le chant au redémarrage (la liste est re-triée)
           source: isScheduleItem ? 'schedule' : 'songs'
         };
       }

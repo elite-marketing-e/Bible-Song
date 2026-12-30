@@ -164,14 +164,14 @@
         createdAt: Date.now(),
         updatedAt: Date.now()
       };
-      songs.push(newSong);
+      bspInsertSongsFirst(newSong);
       idbPut(STORE_SONGS, buildSongRecord(newSong, { isNew: true })).catch(() => {});
       maybeTranslateImportedSong(newSong);
       setSidebarTab('songs');
       const searchInput = document.getElementById('song-search');
       if (searchInput) searchInput.value = '';
       setSearchValueForTab('songs', '');
-      selectItem(songs.length - 1);
+      selectItem(songs.indexOf(newSong));
       setEditorMode('text');
       document.getElementById('lyric-editor').focus();
       requestAnimationFrame(() => {

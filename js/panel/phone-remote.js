@@ -463,12 +463,12 @@
           // By decision: a song added from the phone lands in BOTH the permanent
           // library and the running setlist.
           const song = { id: 'phone_' + Date.now().toString(36), title, content };
-          songs.push(song);
+          bspInsertSongsFirst(song);
           schedule.push({ title, content });
           if (typeof saveState === 'function') saveState();
           if (typeof saveToStorageDebounced === 'function') saveToStorageDebounced();
           if (typeof renderSongs === 'function') renderSongs();
-          bspPhoneReply({ type: 'PHONE_ADD_SONG_RESULT', ok: true, i: songs.length - 1 });
+          bspPhoneReply({ type: 'PHONE_ADD_SONG_RESULT', ok: true, i: songs.indexOf(song) });
           return;
         }
       } catch (err) {

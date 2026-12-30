@@ -4555,8 +4555,8 @@
       populateSongTranslationLanguageOptions();
 
       songs = songRecords.map(hydrateSongFromRecord);
-      // Tri alphabétique appliqué AU CHARGEMENT uniquement (A-Z puis #) : un chant ajouté en
-      // cours de session reste en fin de liste et n'est reclassé qu'au prochain rechargement.
+      // Tri alphabétique au chargement (A-Z puis #) : un chant ajouté en cours de session reste
+      // en tête de liste jusqu'au prochain rechargement ou à la prochaine recherche.
       if (typeof bspSortSongsAlphabetically === 'function') bspSortSongsAlphabetically();
       // Lazy bibles: every version becomes a key so Object.keys(bibles) still lists them
       // all, but only records that arrived WITH parsed verses (the boot preload, a relay
@@ -4632,6 +4632,10 @@
         isLive = !!appState.live.isLive;
         liveKind = appState.live.liveKind || null;
         livePointer = appState.live.livePointer || null;
+        if (livePointer && livePointer.kind === 'songs' && livePointer.source !== 'schedule' && livePointer.songId) {
+          const at = songs.findIndex((s) => s && s.id === livePointer.songId);
+          if (at !== -1) livePointer.index = at;
+        }
         liveLineCursor = appState.live.liveLineCursor || 0;
         liveLinesPerPage = Math.max(1, Number(appState.live.liveLinesPerPage) || Number(liveLinesPerPage) || 1);
         liveBackgroundState = appState.live.liveBackgroundState || null;

@@ -672,10 +672,9 @@
     })();
 
     // ── Tri alphabétique des chants (A-Z puis #) ──
-    // Appliqué UNIQUEMENT au chargement (boot / import). Un chant nouvellement ajouté est
-    // simplement AJOUTÉ EN FIN de liste (les `songs.push` ne trient pas) et n'est reclassé
-    // qu'au prochain rechargement — cela évite le bug de réorganisation « au milieu » de la
-    // liste pendant l'édition (cf. note historique « pas de tri live »).
+    // Appliqué au chargement (boot / import). Un chant nouvellement ajouté se place EN PREMIER
+    // (bspInsertSongsFirst) et reste là pendant qu'on le remplit ; l'ordre alphabétique revient
+    // au redémarrage ou à la prochaine recherche dans les chants (bspResortSongsOnSearch).
     function bspSongGroupPrefix(title) {
       const s = String(title || '').replace(/^\s+/, '');
       return /^\p{L}/u.test(s) ? '0' : '1'; // lettres (A-Z) d'abord, groupe # (chiffres/symboles) ensuite
@@ -689,6 +688,34 @@
       });
     }
     window.bspSortSongsAlphabetically = bspSortSongsAlphabetically;
+
+    // Le chant ouvert et le chant à l'antenne sont repérés par leur RANG dans `songs` : toute
+    // réorganisation passe par ici pour que ces rangs suivent (sinon l'écran changerait de chant).
+    function bspReorderSongs(mutate) {
+      const openSong = (currentItem && songs[currentIndex] === currentItem) ? currentItem : null;
+      const onAir = !!livePointer && livePointer.kind === 'songs' && livePointer.source !== 'schedule';
+      const liveSong = onAir ? songs[livePointer.index] : null;
+      const pending = (typeof aiPendingSongPageSnapshot !== 'undefined' && aiPendingSongPageSnapshot) || null;
+      const pendingSong = pending ? songs[pending.songIndex] : null;
+      mutate();
+      if (openSong) currentIndex = songs.indexOf(openSong);
+      if (liveSong) livePointer.index = songs.indexOf(liveSong);
+      if (pendingSong) pending.songIndex = songs.indexOf(pendingSong);
+    }
+    let bspSongsOutOfOrder = false; // des chants récents sont posés en tête
+    // Ajoute un ou plusieurs chants TOUT EN HAUT de la liste (dans l'ordre donné).
+    function bspInsertSongsFirst(list) {
+      const add = (Array.isArray(list) ? list : [list]).filter(Boolean);
+      if (!add.length) return;
+      bspReorderSongs(() => { songs.unshift(...add); });
+      bspSongsOutOfOrder = true;
+    }
+    window.bspInsertSongsFirst = bspInsertSongsFirst;
+    function bspResortSongsOnSearch() {
+      if (!bspSongsOutOfOrder) return;
+      bspReorderSongs(bspSortSongsAlphabetically);
+      bspSongsOutOfOrder = false;
+    }
 
     // ── Lazy-load de la liste des chants (lots de 50) ──
     // Seule la liste des CHANTS est paginée (elle peut atteindre des dizaines de milliers
@@ -1014,6 +1041,7 @@
     async function handleImport(input) {
       let importedAnyBible = false;
       let importedCount = 0;
+      const importedSongs = [];
       let skippedUnsupported = 0;
       let hadImportError = false;
       let hadBiblePersistError = false;
@@ -1095,7 +1123,7 @@
               createdAt: Date.now(),
               updatedAt: Date.now()
             };
-            songs.push(newSong);
+            importedSongs.push(newSong);
             idbPut(STORE_SONGS, buildSongRecord(newSong, { isNew: true })).catch(() => {});
             maybeTranslateImportedSong(newSong);
             importedCount += 1;
@@ -1124,6 +1152,7 @@
           console.error('Import failed for file', file && file.name ? file.name : '(unknown file)', e);
         }
       }
+      bspInsertSongsFirst(importedSongs);
       saveState();
       saveToStorageDebounced();
       if (importedAnyBible) {
@@ -2064,6 +2093,7 @@
         renderBibleSearchResults(q);
         return;
       }
+      if (targetTab === 'songs' && q.trim()) bspResortSongsOnSearch(); // nouvelle recherche : ordre alphabétique
       renderSongs();
     }
 
