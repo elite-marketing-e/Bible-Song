@@ -149,18 +149,19 @@ function createPanelWindow() {
   panelWin.loadURL(`${BASE_URL}/panel`);
   panelWin.on('closed', () => {
     panelWin = null;
-    if (subtitleWin && !subtitleWin.isDestroyed()) subtitleWin.close(); // elle dépend du panneau
+    // Elles dépendent du panneau.
+    Object.values(childWins).forEach((w) => { if (w && !w.isDestroyed()) w.close(); });
   });
   // Les liens externes s'ouvrent dans le navigateur système, pas dans l'app.
   panelWin.webContents.setWindowOpenHandler(({ url, frameName }) => {
-    // Fenêtre Sous-titres : page vide remplie par le panneau (js/panel/subtitle-window.js).
-    if (frameName === 'bsp_subtitles' && url === 'about:blank') {
-      const st = readSubtitleWinState();
+    // Fenêtres Sous-titres et Minuteur : pages vides remplies par le panneau (subtitle-window.js, timer.js).
+    if (CHILD_WINDOWS[frameName] && url === 'about:blank') {
+      const st = readChildWinState(frameName);
       return {
         action: 'allow',
         overrideBrowserWindowOptions: Object.assign({
           minWidth: 720, minHeight: 480, backgroundColor: '#0d1017', icon: APP_ICON, autoHideMenuBar: true,
-          title: `Sous-titres — ${APP_NAME}`, minimizable: true, maximizable: true, resizable: true
+          title: `${CHILD_WINDOWS[frameName].title} — ${APP_NAME}`, minimizable: true, maximizable: true, resizable: true
         }, st.bounds || {})
       };
     }
@@ -168,15 +169,19 @@ function createPanelWindow() {
     shell.openExternal(url);
     return { action: 'deny' };
   });
-  panelWin.webContents.on('did-create-window', (win, { frameName }) => { if (frameName === 'bsp_subtitles') trackSubtitleWindow(win); });
+  panelWin.webContents.on('did-create-window', (win, { frameName }) => { if (CHILD_WINDOWS[frameName]) trackChildWindow(win, frameName); });
 }
 
-// ── Fenêtre Sous-titres : taille, place et état agrandi retenus d'une fois à l'autre ──
-let subtitleWin = null;
-const subtitleWinFile = () => path.join(app.getPath('userData'), 'bsp-subtitle-window.json');
-function readSubtitleWinState() {
+// ── Fenêtres Sous-titres et Minuteur : taille, place et état agrandi retenus d'une fois à l'autre ──
+const CHILD_WINDOWS = {
+  bsp_subtitles: { title: 'Sous-titres', file: 'bsp-subtitle-window.json' },
+  bsp_timer: { title: 'Minuteur', file: 'bsp-timer-window.json' }
+};
+const childWins = {};
+const childWinFile = (name) => path.join(app.getPath('userData'), CHILD_WINDOWS[name].file);
+function readChildWinState(name) {
   let st = null;
-  try { st = JSON.parse(fs.readFileSync(subtitleWinFile(), 'utf8')); } catch (_) {}
+  try { st = JSON.parse(fs.readFileSync(childWinFile(name), 'utf8')); } catch (_) {}
   if (!st || !st.bounds) return { bounds: null, maximized: true }; // 1re ouverture : plein cadre
   // Un écran a pu être débranché : on ne garde la place que si elle est encore visible.
   const b = st.bounds;
@@ -184,20 +189,20 @@ function readSubtitleWinState() {
     && b.y + 30 < d.workArea.y + d.workArea.height && b.y >= d.workArea.y - 10);
   return seen ? st : { bounds: null, maximized: !!st.maximized };
 }
-function trackSubtitleWindow(win) {
-  subtitleWin = win;
+function trackChildWindow(win, name) {
+  childWins[name] = win;
   // Remplie par le panneau : la recharger la laisserait vide, on la ferme (il suffit de la rouvrir).
   win.webContents.on('render-process-gone', () => { if (!win.isDestroyed()) win.destroy(); });
-  if (readSubtitleWinState().maximized) win.maximize();
+  if (readChildWinState(name).maximized) win.maximize();
   let timer = null;
   const save = () => {
     if (win.isDestroyed() || win.isMinimized()) return;
-    try { fs.writeFileSync(subtitleWinFile(), JSON.stringify({ bounds: win.getNormalBounds(), maximized: win.isMaximized() })); } catch (_) {}
+    try { fs.writeFileSync(childWinFile(name), JSON.stringify({ bounds: win.getNormalBounds(), maximized: win.isMaximized() })); } catch (_) {}
   };
   const later = () => { clearTimeout(timer); timer = setTimeout(save, 400); };
   ['resize', 'move', 'maximize', 'unmaximize'].forEach((ev) => win.on(ev, later));
   win.on('close', () => { clearTimeout(timer); save(); });
-  win.on('closed', () => { if (subtitleWin === win) subtitleWin = null; });
+  win.on('closed', () => { if (childWins[name] === win) delete childWins[name]; });
 }
 
 function displayById(displayId) {
@@ -245,7 +250,9 @@ function openOutputWindow(outputId, opts = {}) {
   attachRendererRecovery(win);
   const q = new URLSearchParams({ outputId });
   win.loadURL(`${BASE_URL}/?${q.toString()}`);
-  win.on('closed', () => { outputWindows.delete(outputId); });
+  win.on('closed', () => { outputWindows.delete(outputId); closeTimerOverlay(outputId); });
+  win.on('focus', () => { const o = timerOverlays.get(outputId); if (o && o.ready && !o.win.isDestroyed()) o.win.moveTop(); });
+  win.webContents.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) closeTimerOverlay(outputId); });
   outputWindows.set(outputId, win);
   return { ok: true, reused: false, outputId };
 }
@@ -277,6 +284,57 @@ function bspFadeWindow(win, target, ms) {
   }, 16);
   bspWinFades.set(win, iv);
 }
+
+// ── Minuteur à fond transparent, seul sur un écran ──────────────────
+// La fenêtre de l'écran a un fond noir : elle s'efface, et le minuteur est dessiné dans cette couche
+// transparente, qui laisse passer les clics et ne prend jamais le focus. Jamais « toujours au-dessus » :
+// elle passe derrière la fenêtre qu'on active, et revient devant avec la fenêtre de l'écran (Alt+Tab).
+const timerOverlays = new Map(); // outputId → { win, ready, msg, bye }
+function closeTimerOverlay(id) {
+  const o = timerOverlays.get(id);
+  if (!o) return;
+  timerOverlays.delete(id);
+  clearTimeout(o.bye);
+  if (!o.win.isDestroyed()) o.win.destroy();
+}
+function setTimerOverlay(id, msg, fadeMs, late) {
+  let o = timerOverlays.get(id);
+  const ms = Math.max(0, Math.min(3000, Number(fadeMs) || 0));
+  if (!msg) {
+    if (!o) return;
+    clearTimeout(o.bye);
+    if (late) { o.bye = setTimeout(() => closeTimerOverlay(id), ms + 80); return; }
+    o.msg = { on: {}, fade: ms };
+    if (o.ready) o.win.webContents.send('bsp:timer-overlay-msg', o.msg);
+    o.bye = setTimeout(() => closeTimerOverlay(id), ms + 200);
+    return;
+  }
+  const parent = outputWindows.get(id);
+  if (!parent || parent.isDestroyed()) return;
+  if (!o) {
+    const win = new BrowserWindow({
+      ...parent.getBounds(), show: false, frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
+      resizable: false, focusable: false, skipTaskbar: true, title: `${APP_NAME} — ${id} (minuteur)`, icon: APP_ICON,
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
+    });
+    o = { win, ready: false, msg, bye: 0 };
+    timerOverlays.set(id, o);
+    win.setIgnoreMouseEvents(true);
+    const mine = o;
+    win.webContents.on('did-finish-load', () => {
+      if (win.isDestroyed()) return;
+      mine.ready = true;
+      win.showInactive();
+      win.moveTop(); // devant au lancement ; ensuite, une autre fenêtre activée passe devant lui
+      win.webContents.send('bsp:timer-overlay-msg', mine.msg);
+    });
+    win.loadFile(path.join(__dirname, 'timer-overlay.html'), { query: { outputId: id } });
+    return;
+  }
+  clearTimeout(o.bye);
+  o.msg = msg;
+  if (o.ready) o.win.webContents.send('bsp:timer-overlay-msg', msg);
+}
 function outputIdOfWindow(win) {
   for (const [id, w] of outputWindows) if (w === win) return id;
   return null;
@@ -288,6 +346,8 @@ function moveToDisplay(win, displayId) {
   win.setFullScreen(false);
   win.setBounds(disp.bounds);
   win.setFullScreen(true);
+  const over = timerOverlays.get(outputIdOfWindow(win));
+  if (over && !over.win.isDestroyed()) over.win.setBounds(disp.bounds);
 }
 
 function closeOutputWindow(outputId) {
@@ -377,11 +437,14 @@ function registerIpc() {
   });
   // Anti-veille : actif seulement pendant une projection (Windows le libère seul à la fermeture).
   let awakeId = -1;
-  ipcMain.on('bsp:subtitle-window-show', () => {
-    if (!subtitleWin || subtitleWin.isDestroyed()) return;
-    if (subtitleWin.isMinimized()) subtitleWin.restore();
-    subtitleWin.focus();
-  });
+  const showChildWin = (name) => {
+    const w = childWins[name];
+    if (!w || w.isDestroyed()) return;
+    if (w.isMinimized()) w.restore();
+    w.focus();
+  };
+  ipcMain.on('bsp:subtitle-window-show', () => showChildWin('bsp_subtitles'));
+  ipcMain.on('bsp:timer-window-show', () => showChildWin('bsp_timer'));
   ipcMain.on('bsp:projecting', (e, on) => {
     if (!panelWin || e.sender !== panelWin.webContents) return;
     const active = awakeId !== -1 && powerSaveBlocker.isStarted(awakeId);
@@ -393,6 +456,10 @@ function registerIpc() {
     const id = outputIdOfWindow(win);
     if (!id || id === 'obs') return;
     bspFadeWindow(win, visible ? 1 : 0, fadeMs);
+  });
+  ipcMain.on('bsp:timer-overlay', (e, msg, fadeMs, late) => {
+    const id = outputIdOfWindow(BrowserWindow.fromWebContents(e.sender));
+    if (id && id !== 'obs') setTimerOverlay(id, msg, fadeMs, late);
   });
   ipcMain.handle('bsp:info', () => ({ baseUrl: BASE_URL, httpPort: HTTP_PORT, wsPort: WS_PORT, version: app.getVersion(), updater: bspUpdaterAvailable }));
   setupAutoUpdater();

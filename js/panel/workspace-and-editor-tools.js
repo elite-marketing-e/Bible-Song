@@ -1759,7 +1759,7 @@
     function getScheduleEntryKey(entry) {
       if (!entry) return null;
       if (entry._metaKind === 'section') return null; // séparateur : ni projetable ni dé-dupliqué
-      if (entry._metaKind === 'subtitle' || entry._metaKind === 'slides') return null; // piloté par sa bibliothèque
+      if (entry._metaKind === 'subtitle' || entry._metaKind === 'slides' || entry._metaKind === 'timer') return null; // piloté par sa bibliothèque
       if (entry._metaKind === 'bible_verse') {
         return `bible:${entry.version || ''}:${entry.title || ''}:${entry.content || ''}`;
       }

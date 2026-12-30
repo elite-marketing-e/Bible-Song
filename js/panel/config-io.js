@@ -147,6 +147,7 @@
           screens: (typeof bspScreensAdded !== 'undefined' && Array.isArray(bspScreensAdded)) ? JSON.parse(JSON.stringify(bspScreensAdded)) : [],
           setlist: bspBuildSetlistData(),
           subtitles: (typeof bspSubtitlesExport === 'function') ? bspSubtitlesExport() : [],
+          timer: (typeof bspTimerExport === 'function') ? bspTimerExport() : null,
           bibleLanguages: (typeof bspBibleLangs === 'object' && bspBibleLangs) ? JSON.parse(JSON.stringify(bspBibleLangs)) : {}
         }
       };
@@ -516,6 +517,7 @@
             if (typeof bspSubtitlesPersist === 'function') bspSubtitlesPersist();
             parts.push(t('cfg_part_subtitles'));
           }
+          if (d.timer && typeof bspTimerImport === 'function') bspTimerImport(d.timer);
           if (d.libraries && typeof d.libraries === 'object') {
             // Async, but the rest of the import must not wait on it; it reports separately.
             bspRestoreLibraries(d.libraries).then((added) => {

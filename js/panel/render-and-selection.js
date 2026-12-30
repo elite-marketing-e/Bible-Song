@@ -883,6 +883,13 @@
           navMirrorItems.push({ row: div, title: s.title || '', snippet: '', active: false, activate: () => bspSlidesOpenEntry(s) });
           return;
         }
+        if (s && s._metaKind === 'timer') {
+          if (!scheduleUi || typeof bspBuildSetlistTimerRow !== 'function') return;
+          bspBuildSetlistTimerRow(div, s, i, list);
+          frag.appendChild(div);
+          navMirrorItems.push({ row: div, title: s.title || '', snippet: '', active: false, activate: () => {} });
+          return;
+        }
         const left = document.createElement('span');
         left.textContent = s.title;
         const right = document.createElement('div');
@@ -2209,6 +2216,8 @@
       const preserveButtonScroll = !!opts.preserveButtonScroll;
       const skipButtonView = !!opts.skipButtonView;
       let list = getButtonContextList();
+      // Minuteur : c'est le clic sur sa ligne qui le lance, jamais une simple sélection (flèches…).
+      if (list[i] && list[i]._metaKind === 'timer') return;
       // Entrée « sous-titre » de la setlist : elle n'a pas de diapos — elle ouvre l'espace
       // sous-titre à droite (aperçu / Live / écrans) sans toucher à l'élément courant.
       if (list[i] && list[i]._metaKind === 'subtitle') {

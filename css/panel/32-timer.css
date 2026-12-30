@@ -1,0 +1,12 @@
+/* Minuteur : bouton, ligne de setlist et cadre de secours (dock OBS). */
+#btn-timer.bsp-timer-live, #nav-timer.bsp-timer-live { color: #ff6b61 !important; box-shadow: inset 0 0 0 1px #ff4b41; }
+/* Colonne étroite : les boutons passent sous le titre, qui reste lisible. */
+.song-item.bsp-stm-row { flex-wrap: wrap; }
+.bsp-stm-row .bsp-ssl-main { flex: 1 0 104px; }
+.bsp-stm-row .bsp-ssl-tools { margin-left: auto; }
+.bsp-stm-ic { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: rgba(47, 139, 255, .16); color: #5aa5ff; }
+.bsp-stm-row.is-live .bsp-stm-ic { background: rgba(255, 75, 65, .18); color: #ff6b61; }
+.bsp-stm-stop { border: 1px solid #ff4b41; background: transparent; color: #ff8a83; border-radius: 6px; font: 600 11px/1 inherit; font-family: inherit; padding: 6px 8px; cursor: pointer; }
+.bsp-stm-stop:hover { background: #ff4b41; color: #fff; }
+#bsp-timer-overlay { position: fixed; inset: 0; z-index: 12000; background: #0e0f13; }
+#bsp-timer-overlay iframe { width: 100%; height: 100%; border: 0; display: block; }

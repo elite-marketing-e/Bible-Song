@@ -5,7 +5,12 @@
     //   bougerait à l'écran).
     function clearOutput(opts = {}) {
       // Diapos PPTX/PDF : « Effacer » les retire aussi. Rien d'autre à l'antenne → c'est tout.
-      if (!opts.keepSlides && typeof bspSlidesClear === 'function' && bspSlidesClear() && !isLive) return;
+      // Même chose pour le minuteur (fond plein ou transparent).
+      if (!opts.keepSlides) {
+        const timerOff = typeof bspTimerClear === 'function' && bspTimerClear();
+        const slidesOff = typeof bspSlidesClear === 'function' && bspSlidesClear();
+        if ((timerOff || slidesOff) && !isLive) return;
+      }
       if (opts.withSubtitles && typeof bspSubtitleAnyLive === 'function' && bspSubtitleAnyLive()) {
         const globalUp = (typeof bspSubtitleLiveId !== 'undefined') && !!bspSubtitleLiveId;
         if (!isLive || globalUp) {

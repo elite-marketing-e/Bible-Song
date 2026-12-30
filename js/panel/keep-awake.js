@@ -8,6 +8,7 @@
       function projecting() {
         if (isLive && livePointer) return true;
         if (typeof bspSubtitleAnyLive === 'function' && bspSubtitleAnyLive()) return true;
+        if (typeof bspTimerAnyLive === 'function' && bspTimerAnyLive()) return true;
         const s = typeof bspSl !== 'undefined' ? bspSl.live : null;
         return !!s && (!!s.all || Object.values(s.by).some((v) => v !== 'blank' && v !== 'content'));
       }

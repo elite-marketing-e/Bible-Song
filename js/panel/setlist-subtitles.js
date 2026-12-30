@@ -10,7 +10,7 @@
     // « Modifier les paramètres » (le pop-up des sous-titres, ouvert sur cette fiche).
 
     let bspSsvEntry = null;      // entrée de setlist ouverte dans l'espace de droite
-    let bspSsvScreen = 'all';    // écran montré par l'aperçu : 'all' (tous) ou un outputId
+    let bspSsvScreen = 'obs';    // écran montré par l'aperçu (outputId ; 'obs' = Live)
     let bspSsvPersistTimer = 0;
     let bspSsvResizeObs = null;
 
@@ -312,7 +312,7 @@
     }
     // Le sous-titre tel qu'il sort sur l'écran choisi dans la petite liste de l'aperçu.
     function bspSsvPreviewSub(sub) {
-      return (sub && bspSsvScreen !== 'all') ? bspSubtitleMergeForOutput(sub, bspSsvScreen) : sub;
+      return sub ? bspSubtitleMergeForOutput(sub, bspSsvScreen) : sub;
     }
     // Choix d'un écran : l'aperçu montre SON design ; s'il était lancé, il rejoue l'entrée.
     function bspSsvSetScreen(id) {
@@ -328,7 +328,7 @@
       const sub = bspSsvSubOf(bspSsvEntry);
       if (!sub) return;
       // On règle l'écran que l'on regarde.
-      if (bspSsvScreen !== 'all') bspSubtitleDesignOutput = bspSsvScreen;
+      bspSubtitleDesignOutput = bspSsvScreen;
       bspSubtitleSelectedId = sub.id;
       if (typeof bspSubtitleWork !== 'undefined') bspSubtitleWork = null;
       if (typeof bspOpenSubtitleModal === 'function') bspOpenSubtitleModal();
@@ -372,7 +372,7 @@
       if (!sub) { bspSsvClose(); return; }
       el.replaceChildren();
       const outputs = bspSubtitleOutputList();
-      if (bspSsvScreen !== 'all' && !outputs.some(([id]) => id === bspSsvScreen)) bspSsvScreen = 'all'; // écran retiré
+      if (!outputs.some(([id]) => id === bspSsvScreen)) bspSsvScreen = 'obs'; // écran retiré
       const shownSub = bspSsvPreviewSub(sub);
 
       // En-tête : fiche + « Modifier les paramètres »
@@ -400,7 +400,7 @@
       const scr = document.createElement('select'); scr.id = 'bsp-ssv-screen'; scr.className = 'bsp-ssv__input bsp-ssv__screen-pick';
       scr.title = bspSsvT('setlist_subtitle_pick', 'Écran à prévisualiser et à jouer');
       scr.setAttribute('aria-label', scr.title);
-      [['all', bspSsvT('setlist_subtitle_pick_all', 'Tous les écrans')]].concat(outputs).forEach(([id, name]) => {
+      outputs.forEach(([id, name]) => {
         const o = document.createElement('option'); o.value = id; o.textContent = name; o.selected = id === bspSsvScreen;
         scr.appendChild(o);
       });
@@ -410,7 +410,8 @@
       const btns = document.createElement('div'); btns.className = 'bsp-ssv__btns';
       const pBtn = document.createElement('button'); pBtn.type = 'button'; pBtn.id = 'bsp-ssv-preview-btn';
       const lBtn = document.createElement('button'); lBtn.type = 'button'; lBtn.id = 'bsp-ssv-live-btn';
-      btns.appendChild(pBtn); btns.appendChild(lBtn);
+      const aBtn = document.createElement('button'); aBtn.type = 'button'; aBtn.id = 'bsp-ssv-live-all-btn';
+      btns.appendChild(pBtn); btns.appendChild(lBtn); btns.appendChild(aBtn);
       // Boutons AU-DESSUS de l'aperçu : toujours visibles sans faire défiler.
       pv.appendChild(pvHead); pv.appendChild(btns); pv.appendChild(stage);
       row.appendChild(pv);
@@ -470,6 +471,10 @@
       lBtn.onclick = () => {
         const cur = bspSsvSubOf(bspSsvEntry);
         if (cur) bspSubtitleToggleLive(cur.id, bspSsvScreen);
+      };
+      aBtn.onclick = () => {
+        const cur = bspSsvSubOf(bspSsvEntry);
+        if (cur) bspSubtitleToggleLive(cur.id, 'all');
       };
 
       // Rendu statique initial de l'aperçu (atténué tant que l'aperçu n'est pas lancé).
@@ -551,15 +556,15 @@
     // État LIVE seulement (bouton global + écrans + badges de la setlist) — sans toucher à l'aperçu.
     function bspSsvRefreshLive() {
       const sub = bspSsvSubOf(bspSsvEntry);
-      const lBtn = document.getElementById('bsp-ssv-live-btn');
-      if (sub && lBtn && typeof bspStyleSubtitleLiveBtn === 'function') {
-        const liveId = bspSubtitleLiveFor(bspSsvScreen);
-        const isLive = liveId === sub.id;
-        const other = (liveId && !isLive) ? liveId : null;
-        bspStyleSubtitleLiveBtn(lBtn, isLive, other);
-        const where = bspSsvScreen === 'all' ? null : bspSubtitleOutputList().find(([id]) => id === bspSsvScreen);
-        lBtn.textContent = lBtn.textContent + ' — ' + (where ? where[1] : bspSsvT('setlist_subtitle_all_screens', 'tous les écrans'));
-      }
+      // Deux boutons distincts : l'écran choisi dans la liste, et tous les écrans à la fois.
+      const where = bspSubtitleOutputList().find(([id]) => id === bspSsvScreen);
+      [['bsp-ssv-live-btn', bspSsvScreen, where ? where[1] : bspSsvScreen], ['bsp-ssv-live-all-btn', 'all', bspSsvT('setlist_subtitle_all_screens', 'tous les écrans')]].forEach(([btnId, target, name]) => {
+        const b = document.getElementById(btnId);
+        if (!sub || !b || typeof bspStyleSubtitleLiveBtn !== 'function') return;
+        const liveId = bspSubtitleLiveFor(target);
+        bspStyleSubtitleLiveBtn(b, liveId === sub.id, liveId && liveId !== sub.id ? liveId : null);
+        b.textContent = b.textContent + ' — ' + name;
+      });
       if (sub) bspSsvRenderScreens();
     }
     // Appelé par subtitles.js à chaque changement d'état LIVE.

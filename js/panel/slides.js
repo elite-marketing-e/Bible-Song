@@ -204,6 +204,7 @@
           if (screenStopped(target)) { delete bspScreensBlanked[target]; if (typeof bspScreensRenderChips === 'function') bspScreensRenderChips(); }
         }
         if (!wasLive) armMedia(d);
+        if (typeof bspTimerOnOther === 'function') bspTimerOnOther(target); // le minuteur à fond plein laisse la place
         // Les diapos partent d'abord : elles couvrent l'écran pendant que l'ancien contenu sort.
         changed();
         if (target === 'all') {
@@ -293,6 +294,13 @@
         Object.values(SL.play).forEach((p) => { p.on = false; p.pos = 0; });
         changed();
         return had;
+      };
+      /** Le minuteur couvre cet écran : vide dessous, pour que rien ne revienne à son arrêt. */
+      window.bspSlidesBlank = function (id) {
+        if (contentLive() || subtitleOn(id) || SL.live.all) SL.live.by[id] = 'blank';
+        else if (SL.live.by[id]) delete SL.live.by[id];
+        else return;
+        changed();
       };
       window.bspSlidesOnScreenStop = function (id, stopped) {
         if (stopped && shownOn(id)) SL.live.by[id] = 'blank';

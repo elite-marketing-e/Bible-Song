@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- Couche transparente d'un écran : le minuteur seul, sans fond (voir setTimerOverlay dans main.js). -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Minuteur</title>
+  <base href="../">
+  <style>html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }</style>
+</head>
+<body>
+  <script>
+    var BSP_OUTPUT_ID = new URLSearchParams(location.search).get('outputId');
+    var overlayOffset = 0;
+    function bspSlidesNow() { return Date.now() + overlayOffset; } // heure commune des écrans
+  </script>
+  <script src="js/panel/timer-engine.js"></script>
+  <script src="js/panel/timer-display.js"></script>
+  <script>
+    window.bspDesktop.onTimerOverlay(function (msg) {
+      if (typeof msg.offset === 'number') overlayOffset = msg.offset;
+      delete msg.seq; // déjà trié par la fenêtre de l'écran
+      bspTimerDisplay(msg);
+    });
+  </script>
+</body>
+</html>

@@ -104,6 +104,8 @@
   <script src="js/panel/subtitles.js"></script>
   <script src="js/panel/subtitle-presets.js"></script>
   <script src="js/panel/slides-display.js"></script>
+  <script src="js/panel/timer-engine.js"></script>
+  <script src="js/panel/timer-display.js"></script>
   <script>
     'use strict';
 
@@ -450,18 +452,29 @@
     // peuvent arriver ~30/s). Sans Electron (navigateur, OBS) : no-op.
     let bspWinVisible = true;
     let bspWinWanted = true; // ce que veut le contenu (verset/chant/sous-titre), sous une diapo
+    let bspWinContent = false; // un contenu a vraiment été affiché (bspWinWanted part à true)
+    let bspWinAlone = false;
     function bspSetWindowVisible(visible, fadeMs) {
-      bspWinWanted = !!visible;
+      bspWinWanted = bspWinContent = !!visible;
       bspApplyWindowVisible(fadeMs);
     }
     // Une diapo garde la fenêtre visible ; un écran « arrêté » la garde cachée, même si le chant
     // continue d'avancer sur les autres écrans.
     function bspApplyWindowVisible(fadeMs) {
       const slide = (typeof bspSlidesMode === 'function') ? bspSlidesMode() : null;
-      const visible = slide === 'slide' ? true : (slide === 'blank' ? false : bspWinWanted);
+      const timer = (typeof bspTimerMode === 'function') ? bspTimerMode() : null;
+      let visible = (timer || slide === 'slide') ? true : (slide === 'blank' ? false : bspWinWanted);
       const api = window.bspDesktop;
       if (!api || typeof api.setOutputVisible !== 'function') return;
       if (typeof BSP_OUTPUT_ID === 'undefined' || BSP_OUTPUT_ID === 'obs') return;
+      // Minuteur à fond transparent sans rien dessous : cette fenêtre (à fond noir) disparaît et le
+      // minuteur seul est montré dans une couche vraiment transparente (timer-overlay.html).
+      const alone = timer === 'over' && slide !== 'slide' && (slide === 'blank' || !bspWinContent);
+      if (alone) { visible = false; if (!bspWinContent) bspWinWanted = false; }
+      if (alone !== bspWinAlone && typeof api.setTimerOverlay === 'function') {
+        bspWinAlone = alone;
+        api.setTimerOverlay(alone ? bspTimerMessage() : null, fadeMs, !alone && visible);
+      }
       if (bspWinVisible === !!visible) return;
       bspWinVisible = !!visible;
       try { api.setOutputVisible(bspWinVisible, fadeMs); } catch (_) {}
@@ -748,6 +761,10 @@
           case 'SLIDES':
             // Diapo PPTX/PDF : couche plein écran AU-DESSUS du reste, avec sa propre séquence.
             if (typeof bspSlidesDisplay === 'function') bspSlidesDisplay(d);
+            break;
+          case 'TIMER':
+            // Minuteur : même principe, une couche encore au-dessus.
+            if (typeof bspTimerDisplay === 'function') bspTimerDisplay(d);
             break;
           case 'UPDATE': {
             hasSynced = true;

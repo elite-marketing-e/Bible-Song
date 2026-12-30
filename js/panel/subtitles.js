@@ -587,6 +587,7 @@
       bspSubtitleBroadcast('show', sub, target);
       bspSubtitleAutoHide(sub, target);
       if (typeof bspSlidesOnSubtitle === 'function') bspSlidesOnSubtitle(target); // le sous-titre remplace la diapo
+      if (typeof bspTimerOnOther === 'function') bspTimerOnOther(target); // … et le minuteur à fond plein
       bspSubToast(bspSubtitleT('subtitle_broadcasting', 'Sous-titre diffusé') + (target !== 'all' ? ' — ' + bspSubtitleOutputName(target) : ''));
       bspSubtitleRefreshLiveUi();
       if (typeof bspPhoneScheduleSyncBroadcast === 'function') bspPhoneScheduleSyncBroadcast();

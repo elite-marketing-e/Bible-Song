@@ -147,6 +147,7 @@
         }
       } catch (_) {}
       if (typeof bspSlidesReplay === 'function') bspSlidesReplay(); // diapos PPTX/PDF à l'antenne
+      if (typeof bspTimerReplay === 'function') bspTimerReplay(); // minuteur
     }
 
     // Coalesce replays that land within a short window into ONE broadcast: several
@@ -1897,7 +1898,7 @@
         liveItem = songs[livePointer.index];
       }
       if (!liveItem) return null;
-      if (['section', 'subtitle', 'slides'].includes(liveItem._metaKind)) return null; // séparateur / sous-titre : jamais projeté comme un chant
+      if (['section', 'subtitle', 'slides', 'timer'].includes(liveItem._metaKind)) return null; // séparateur / sous-titre : jamais projeté comme un chant
       const pendingSongSnapshot = (livePointer.kind === 'songs' && aiPendingSongPageSnapshot &&
         aiPendingSongPageSnapshot.songIndex === livePointer.index)
         ? aiPendingSongPageSnapshot.pageSnapshot

@@ -160,6 +160,10 @@
           title: e.title || 'Diapos',
           kind: 'slides',
           deckId: e.deckId || ''
+        } : (e && e._metaKind === 'timer') ? {
+          i,
+          title: e.title || 'Minuteur',
+          kind: 'timer'
         } : (e && e._metaKind === 'section') ? {
           i,
           title: e.title || '',
@@ -170,6 +174,7 @@
           kind: (e._metaKind === 'bible_verse' || e.version) ? 'bible' : 'song'
         }),
         slidesLive: (typeof bspSlidesPhoneState === 'function') ? bspSlidesPhoneState() : {},
+        timer: (typeof bspTimerPhoneState === 'function') ? bspTimerPhoneState() : null,
         setlistMeta: {
           title: (typeof setlistMeta !== 'undefined' && setlistMeta.title) || '',
           comment: (typeof setlistMeta !== 'undefined' && setlistMeta.comment) || ''
@@ -200,7 +205,7 @@
         bspPhoneSyncTimer = 0;
         try {
           const msg = bspPhoneBuildSync();
-          const hash = JSON.stringify([msg.paging, msg.bibleVersions, msg.bibleLanguages, msg.songs, msg.setlist, msg.setlistMeta, msg.subtitles, msg.subtitleLiveId, msg.subtitleLiveByOutput, msg.subtitleOutputs, msg.slidesLive]);
+          const hash = JSON.stringify([msg.paging, msg.bibleVersions, msg.bibleLanguages, msg.songs, msg.setlist, msg.setlistMeta, msg.subtitles, msg.subtitleLiveId, msg.subtitleLiveByOutput, msg.subtitleOutputs, msg.slidesLive, msg.timer]);
           if (hash === bspPhoneSyncLastHash) return;
           bspPhoneSyncLastHash = hash;
           bspPhoneReply(msg);
@@ -422,6 +427,12 @@
         // ── Diapos PPTX/PDF de la setlist : projeter/arrêter, avancer, reculer ──
         if (type === 'PHONE_SLIDES') {
           if (typeof bspSlidesPhoneAction === 'function') bspSlidesPhoneAction(String(payload.deckId || ''), String(payload.action || ''));
+          return;
+        }
+
+        // ── Minuteur : pause, ±1 min, texte, fête, tous les écrans ──
+        if (type === 'PHONE_TIMER') {
+          if (typeof bspTimerPhoneAction === 'function') bspTimerPhoneAction(String(payload.action || ''));
           return;
         }
 
