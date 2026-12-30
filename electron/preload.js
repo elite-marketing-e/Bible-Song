@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('bspDesktop', {
   listOpenOutputs: () => ipcRenderer.invoke('bsp:list-open-outputs'),
   // Page d'affichage d'un ÉCRAN : plein (arrière-plan, diapo) ou non → la fenêtre arrête les clics ou les laisse passer.
   setOutputSolid: (solid) => ipcRenderer.send('bsp:output-solid', !!solid),
+  // L'écran a changé : refaire sa vignette (Alt+Tab).
+  outputPainted: () => ipcRenderer.send('bsp:output-painted'),
   // Le panneau signale qu'un contenu est à l'antenne → pas de mise en veille pendant ce temps.
   setProjecting: (on) => ipcRenderer.send('bsp:projecting', !!on),
   // Remet la fenêtre Sous-titres au premier plan (même réduite dans la barre des tâches).

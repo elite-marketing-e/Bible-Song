@@ -450,7 +450,7 @@
       if (st.alert) { const [c, f0] = st.alert, f = Math.round(f0 * 6) / 6; m = { ...m0, mono: m0.mono, colors: m0.colors.map((v, i) => d.model === 'flip' && !i ? v : mix(v, c, d.model === 'ring' && i < 3 ? f * (.72 + .14 * i) : f)) } }
       const P = place(g, m, M0, st, d), cols = d.festive ? FEST : [...m0.colors.filter(c => c !== '#232323'), '#ffffff'], pa = T.party(now, d), Z = pa && d.party ? zone({ ...P, round: d.model === 'ring' }, d.zone === 'full', d.amp) : null;
       if (Z) { partyBack(g, d.kinds, pa.t, pa.a, cols, q, Z); paper(g, d.kinds, pa.t, pa.a, cols, q, false, Z) }
-      const e = T.end(now, d), neu = !!STY[d.end.anim], TO = neu ? .9 : .5, out = e ? e.leaving ? 1 - eOut((e.gone - TO * .5) / .5) : eIO(e.t / .55) : 0;
+      const e = T.end(now, d), neu = !!STY[d.end.anim], TO = neu ? .9 : .5, out = S.bye ? 1 : e ? e.leaving ? 1 - eOut((e.gone - TO * .5) / .5) : eIO(e.t / .55) : 0;
       if (out < 1) { const s = (1 + eIn(out) * .5) * (st.alert && st.alert[2] ? 1 + .035 * Math.exp(-st.p * 6) : 1), body = x => { x.translate(P.x, P.y); x.scale(s, s); M0.draw(x, P.k, m, st, res) }; if (m0.sh.on) dropShadow(g, m0.sh, res, 1 - out, body); g.save(); g.globalAlpha = 1 - out; if (P.L.h) { g.font = font(m.font, P.L.px); g.textAlign = d.lab.al < 0 ? 'left' : d.lab.al > 0 ? 'right' : 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = d.lab.c; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 20 * res; g.fillText(st.label, P.lx, P.ly); g.shadowBlur = 0 } body(g); g.restore() }
       if (e && e.t > .35) {
         const F = P.full, [pv, ph] = d.mods[d.model].pos.split('-'), ax = ph === 'left' ? -1 : ph === 'right' ? 1 : 0, ay = pv === 'top' ? -1 : pv === 'bot' ? 1 : 0, zw = Math.min(W - M, Math.max(F.w, F.h * 1.55)), zh = F.h;

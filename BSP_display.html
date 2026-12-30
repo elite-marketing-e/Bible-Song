@@ -269,7 +269,7 @@
     // Marqueur de build VISIBLE : permet de vérifier que c'est bien le dernier code qui
     // tourne (et non une version en cache OBS/Electron). Affiché 6 s en bas à gauche au
     // chargement, loggé en console, et repris dans l'overlay debug.
-    const BSP_BUILD = 'BUILD-28 · 2026-12-30 (écrans transparents, boucle des fonds vidéo)';
+    const BSP_BUILD = 'BUILD-31 · 2026-12-30 (sans voile gris, sorties animées complètes, vignette Windows)';
     // Le tampon de build VERT n'apparaît plus automatiquement sur les écrans (demandé : sorties
     // propres). Il reste loggé en console et repris dans l'overlay debug (touche « d ») pour
     // vérifier au besoin que c'est bien le dernier code qui tourne.
@@ -463,7 +463,15 @@
     // qu'un verset, un chant ou un sous-titre arrive. Sans Electron (navigateur, OBS) : no-op.
     let bspWinWanted = true; // ce que veut le contenu (verset/chant/sous-titre), sous une diapo
     let bspWinSolid = false;
+    let bspContentCleared = false; // le verset/chant a été effacé (il peut rester un sous-titre)
     const bspWinIsScreen = () => !!(window.bspDesktop && window.bspDesktop.setOutputSolid) && typeof BSP_OUTPUT_ID !== 'undefined' && BSP_OUTPUT_ID !== 'obs';
+    // À l'ouverture, un court noir signale quel écran vient d'être lancé, puis s'efface.
+    if (bspWinIsScreen()) {
+      const signal = document.createElement('div');
+      signal.style.cssText = 'position:fixed;inset:0;background:#000;z-index:99990;pointer-events:none';
+      document.body.appendChild(signal);
+      signal.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 700, duration: 450, easing: 'ease-in-out', fill: 'both' }).onfinish = () => signal.remove();
+    }
     function bspSetWindowVisible(visible, fadeMs) {
       bspWinWanted = !!visible;
       bspApplyWindowVisible(fadeMs);
@@ -488,8 +496,23 @@
       try { window.bspDesktop.setOutputSolid(solid); } catch (_) {}
     }
 
+    // Vignette Alt+Tab / vue des tâches : Windows y montre la fenêtre invisible de derrière. On lui
+    // donne une photo de l'écran, reprise quand il change (une fois l'animation passée).
+    if (bspWinIsScreen() && window.bspDesktop.outputPainted) {
+      let seen = null, shots = [], lastTimer = 0;
+      setInterval(() => {
+        const slide = document.querySelector('#slides-layer > div:last-child img');
+        const timer = (typeof bspTimerMode === 'function') ? bspTimerMode() : null;
+        const now = [document.body.className, bspLastAppliedSig, bspSubActive && JSON.stringify(bspSubActive), !!bspSubExit, bspSlidesMode && bspSlidesMode(), slide && slide.src, timer].join('|');
+        const t = performance.now();
+        if (now !== seen) { seen = now; shots = [t + 1300, t + 3500]; }
+        if (timer && t - lastTimer > 5000) { lastTimer = t; shots.push(t); } // il compte : photo régulière
+        if (shots.length && shots.some((x) => x <= t)) { shots = shots.filter((x) => x > t); window.bspDesktop.outputPainted(); }
+      }, 400);
+    }
+
     function applyUpdateWithThrottle(data) {
-      if (data && !data.__blankOutput) bspSetWindowVisible(true, 350);
+      if (data && !data.__blankOutput) { bspContentCleared = false; bspSetWindowVisible(true, 350); }
       const now = performance.now();
       if (now - lastUpdateTime < UPDATE_THROTTLE) {
         if (rafId) cancelAnimationFrame(rafId);
@@ -695,7 +718,7 @@
         if (exit.then) { exit.then(); return; }
         // Plus de sous-titre ET aucun contenu dessous → l'écran disparaît (comme un effacement).
         const txt = document.getElementById('text-container');
-        if (!txt || !txt.textContent.trim()) bspSetWindowVisible(false, 300);
+        if (bspContentCleared || !txt || !txt.textContent.trim()) bspSetWindowVisible(false, 300);
       };
       if (overlay && s && typeof bspSubtitlePlaySequence === 'function') {
         const card = (typeof bspSubtitleCardEl === 'function') ? bspSubtitleCardEl(overlay) : (overlay.firstElementChild && overlay.firstElementChild.firstElementChild);
@@ -3418,7 +3441,9 @@
       document.body.classList.remove('bsp-hide-text');
       cancelPendingClear();
       // Écran : la fenêtre disparaît en fondu avec le contenu (sauf si un sous-titre reste affiché).
-      if (!bspSubActive) bspSetWindowVisible(false, fade ? Math.round(durationSec * 1000) : 0);
+      // Sous-titre en train de sortir : son animation va au bout, puis l'écran s'efface (voir bspSubHideActive).
+      bspContentCleared = true;
+      if (!bspSubActive && !bspSubExit) bspSetWindowVisible(false, fade ? Math.round(durationSec * 1000) : 0);
       const animTargets = [elements.txt, elements.customMainBar, elements.customRefBox, elements.customVersionBar];
       animTargets.forEach((el) => {
         if (!el) return;

@@ -45,7 +45,7 @@
           if (canvas.width !== px) { canvas.width = px; canvas.height = Math.round(px * 9 / 16); }
           canvas.style.width = cw + 'px'; canvas.style.height = cw * 9 / 16 + 'px';
           const t = bspSlidesNow();
-          state.run = E.settle(state.cfg, state.run, t);
+          if (!state.cfg.bye) state.run = E.settle(state.cfg, state.run, t);
           edges(design.bg);
           try { E.drawScreen(canvas, design, E.timeline(state.cfg, state.run), t, state.cfg); } catch (e) { console.error('minuteur', e); }
         }
@@ -79,15 +79,26 @@
       function leave(ms) {
         const mine = ++token;
         document.body.classList.remove('bsp-timer-on');
+        // Texte de fin à l'écran : il joue d'abord sa sortie, puis le reste s'efface. Le minuteur, lui, ne revient pas.
+        let wait = 0;
+        if (layer && state && design) {
+          const t = bspSlidesNow(), e = E.timeline(state.cfg, state.run).end(t), full = E.STY[design.end.anim] ? 900 : 500;
+          if (e && (!e.leaving || e.gone * 1000 < full)) {
+            wait = e.leaving ? full - e.gone * 1000 : full;
+            state = { cfg: Object.assign({}, state.cfg, { bye: true }), run: e.leaving ? state.run : Object.assign({}, state.run, { out: t }) };
+          }
+        }
         if (layer) {
-          fadeTo(0, ms);
+          setTimeout(() => { if (mine === token) fadeTo(0, ms); }, wait);
           setTimeout(() => {
             if (mine !== token) return;
             cancelAnimationFrame(raf); raf = 0; design = null;
             layer.style.visibility = 'hidden'; canvas.width = canvas.height = 1;
-          }, ms + 40);
+          }, wait + ms + 40);
         }
-        windowVisible(Math.max(200, ms));
+        // L'écran attend lui aussi la fin de cette sortie avant de s'effacer.
+        if (wait) setTimeout(() => { if (mine === token) windowVisible(Math.max(200, ms)); }, wait);
+        else windowVisible(Math.max(200, ms));
       }
 
       bspTimerDisplay = function (d) {

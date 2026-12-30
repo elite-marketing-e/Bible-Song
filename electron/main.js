@@ -247,7 +247,6 @@ function openOutputWindow(outputId, opts = {}) {
       backgroundThrottling: false // un affichage ne doit jamais être throttlé (timers du fit/anim)
     }
   });
-  view.setIgnoreMouseEvents(true);
   const entry = { base, view };
   outputWindows.set(outputId, entry);
 
@@ -268,7 +267,15 @@ function openOutputWindow(outputId, opts = {}) {
     if (!view.isDestroyed()) view.destroy();
   });
   view.on('closed', () => { if (!base.isDestroyed()) base.close(); });
-  view.once('ready-to-show', () => { if (!view.isDestroyed()) { follow(); view.showInactive(); } });
+  view.once('ready-to-show', () => {
+    if (view.isDestroyed()) return;
+    follow();
+    view.showInactive();
+    // APRÈS l'affichage, jamais avant : sinon Windows laisse un voile sous la page (gris en thème
+    // sombre, blanc en thème clair). La vue laisse toujours passer les clics ; c'est la base qui
+    // les arrête (voir bsp:output-solid).
+    view.setIgnoreMouseEvents(true);
+  });
 
   attachRendererRecovery(view);
   base.loadURL('about:blank');
@@ -393,8 +400,21 @@ function registerIpc() {
   // Un écran plein arrête les clics (on n'active pas par erreur ce qu'il y a derrière) ; sans
   // arrière-plan, les clics vont à ce qu'on voit.
   ipcMain.on('bsp:output-solid', (e, solid) => {
-    const win = BrowserWindow.fromWebContents(e.sender);
-    if (win && outputIdOfWindow(win)) win.setIgnoreMouseEvents(!solid);
+    const o = outputWindows.get(outputIdOfWindow(BrowserWindow.fromWebContents(e.sender)));
+    if (!o || o.base.isDestroyed()) return;
+    o.base.setIgnoreMouseEvents(!solid);
+    o.base.setOpacity(solid ? 0.01 : 0); // à 0, Windows laisserait passer les clics
+  });
+  // Vignette (Alt+Tab, vue des tâches) : la base invisible porte une photo de la vue. Le damier = transparent.
+  ipcMain.on('bsp:output-painted', async (e) => {
+    const o = outputWindows.get(outputIdOfWindow(BrowserWindow.fromWebContents(e.sender)));
+    if (!o || o.shooting) return;
+    o.shooting = true;
+    try {
+      const url = (await o.view.webContents.capturePage()).resize({ width: 640 }).toDataURL();
+      if (!o.base.isDestroyed()) await o.base.webContents.executeJavaScript(`document.documentElement.style.cssText = ${JSON.stringify(`height:100%;background:url(${url}) center/100% 100% no-repeat, repeating-conic-gradient(#3a3f4b 0 25%, #2b2f39 0 50%) 0 0/80px 80px`)}; 0`);
+    } catch (_) {}
+    o.shooting = false;
   });
   ipcMain.handle('bsp:info', () => ({ baseUrl: BASE_URL, httpPort: HTTP_PORT, wsPort: WS_PORT, version: app.getVersion(), updater: bspUpdaterAvailable }));
   setupAutoUpdater();
