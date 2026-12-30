@@ -38,7 +38,7 @@ let panelWin = null;
 let serverIsExternal = false;   // un serveur tournait déjà (ex. le .bat) : on le réutilise
 let serverRestartCount = 0;     // garde-fou anti-boucle de redémarrage
 let serverRestartTimer = null;
-// outputId -> BrowserWindow pour les fenêtres d'affichage (Live/écrans).
+// outputId -> { base, view } : les deux fenêtres d'un écran (voir openOutputWindow).
 const outputWindows = new Map();
 
 // Teste (rapidement) si un serveur EEAM répond déjà sur le port HTTP. Sert à
@@ -210,34 +210,35 @@ function displayById(displayId) {
   return all.find((d) => String(d.id) === String(displayId)) || null;
 }
 
-// Ouvre (ou refocalise) une fenêtre d'affichage pour un outputId donné, en
-// plein écran sur le moniteur choisi.
+// Un écran = DEUX fenêtres, pour que « pas d'arrière-plan » montre vraiment ce qu'il y a derrière :
+//   base : invisible (opacité 0), en vrai plein écran sur le moniteur. Elle tient la place (barre des
+//          tâches, Alt+Tab). Une fenêtre transparente ne peut pas être elle-même en vrai plein écran.
+//   view : transparente, posée exactement dessus. Elle affiche tout (chants, Bible, sous-titres,
+//          diapos, minuteur). Liée à base : même ordre d'empilement, jamais « toujours au-dessus » ;
+//          une autre fenêtre qu'on active passe donc devant les deux.
 function openOutputWindow(outputId, opts = {}) {
   if (!outputId) return { ok: false, error: 'outputId manquant' };
 
-  let win = outputWindows.get(outputId);
-  if (win && !win.isDestroyed()) {
-    if (opts.displayId != null) moveToDisplay(win, opts.displayId);
-    bspFadeWindow(win, 1, 0); // une fenêtre « effacée » (invisible) redevient visible à la réouverture
-    win.show();
-    win.focus();
+  const open = outputWindows.get(outputId);
+  if (open && !open.base.isDestroyed()) {
+    if (opts.displayId != null) moveToDisplay(open, opts.displayId);
+    open.base.show();
+    open.base.focus();
     return { ok: true, reused: true, outputId };
   }
 
   const disp = opts.displayId != null ? displayById(opts.displayId) : null;
   const bounds = disp ? disp.bounds : null;
+  const place = bounds ? { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height } : { width: 1280, height: 720 };
 
-  win = new BrowserWindow({
-    x: bounds ? bounds.x : undefined,
-    y: bounds ? bounds.y : undefined,
-    width: bounds ? bounds.width : 1280,
-    height: bounds ? bounds.height : 720,
-    backgroundColor: '#000000',
-    title: `${APP_NAME} — ${outputId}`,
-    icon: APP_ICON,
-    frame: false,
-    fullscreen: !!bounds || opts.fullscreen !== false,
-    autoHideMenuBar: true,
+  const base = new BrowserWindow({
+    ...place, show: false, opacity: 0, backgroundColor: '#000000', title: `${APP_NAME} — ${outputId}`, icon: APP_ICON,
+    frame: false, fullscreen: !!bounds || opts.fullscreen !== false, autoHideMenuBar: true
+  });
+  base.setIgnoreMouseEvents(true);
+  const view = new BrowserWindow({
+    ...place, parent: base, show: false, frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
+    resizable: false, focusable: false, skipTaskbar: true, title: `${APP_NAME} — ${outputId}`, icon: APP_ICON,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -246,113 +247,52 @@ function openOutputWindow(outputId, opts = {}) {
       backgroundThrottling: false // un affichage ne doit jamais être throttlé (timers du fit/anim)
     }
   });
+  view.setIgnoreMouseEvents(true);
+  const entry = { base, view };
+  outputWindows.set(outputId, entry);
 
-  attachRendererRecovery(win);
-  const q = new URLSearchParams({ outputId });
-  win.loadURL(`${BASE_URL}/?${q.toString()}`);
-  win.on('closed', () => { outputWindows.delete(outputId); closeTimerOverlay(outputId); });
-  win.on('focus', () => { const o = timerOverlays.get(outputId); if (o && o.ready && !o.win.isDestroyed()) o.win.moveTop(); });
-  win.webContents.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) closeTimerOverlay(outputId); });
-  outputWindows.set(outputId, win);
+  // La vue suit la base : changement de moniteur, de résolution ou d'échelle.
+  const follow = () => {
+    if (base.isDestroyed() || view.isDestroyed() || base.isMinimized()) return;
+    const b = base.isFullScreen() ? screen.getDisplayMatching(base.getBounds()).bounds : base.getBounds();
+    const v = view.getBounds();
+    if (b.x !== v.x || b.y !== v.y || b.width !== v.width || b.height !== v.height) view.setBounds(b);
+  };
+  ['resize', 'move', 'enter-full-screen', 'restore'].forEach((ev) => base.on(ev, follow));
+  // La base a le focus : la touche « d » (journal de diagnostic) est transmise à la vue.
+  base.webContents.on('before-input-event', (_e, k) => {
+    if (k.type === 'keyDown' && String(k.key).toLowerCase() === 'd' && !k.control && !k.alt && !k.meta && !view.isDestroyed()) view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'd' });
+  });
+  base.on('closed', () => {
+    if (outputWindows.get(outputId) === entry) outputWindows.delete(outputId);
+    if (!view.isDestroyed()) view.destroy();
+  });
+  view.on('closed', () => { if (!base.isDestroyed()) base.close(); });
+  view.once('ready-to-show', () => { if (!view.isDestroyed()) { follow(); view.showInactive(); } });
+
+  attachRendererRecovery(view);
+  base.loadURL('about:blank');
+  view.loadURL(`${BASE_URL}/?${new URLSearchParams({ outputId })}`);
+  base.show();
+  base.focus();
   return { ok: true, reused: false, outputId };
 }
-
-// ── Visibilité des fenêtres d'ÉCRAN (fondu d'opacité) ───────────────
-// Sur un écran de projection, « effacer » doit faire DISPARAÎTRE la fenêtre (on voit ce qu'il
-// y a derrière : bureau ou autre appli), pas laisser un écran noir (fond de fenêtre #000).
-// On anime l'opacité de la fenêtre au lieu de hide()/show() : la fenêtre reste en plein écran
-// sur son moniteur. À 0, les clics la traversent (setIgnoreMouseEvents) ; elle redevient visible
-// dès que l'affichage reçoit un contenu. Demandé par la page d'affichage via preload.
-const bspWinFades = new WeakMap();
-function bspFadeWindow(win, target, ms) {
-  if (!win || win.isDestroyed()) return;
-  const prev = bspWinFades.get(win);
-  if (prev) { clearInterval(prev); bspWinFades.delete(win); }
-  const to = target > 0 ? 1 : 0;
-  if (to === 1) win.setIgnoreMouseEvents(false);
-  const from = win.getOpacity();
-  const dur = Math.max(0, Math.min(10000, Number(ms) || 0));
-  const done = () => { if (!win.isDestroyed() && to === 0) win.setIgnoreMouseEvents(true); };
-  if (!dur || from === to) { win.setOpacity(to); done(); return; }
-  const t0 = Date.now();
-  const iv = setInterval(() => {
-    if (win.isDestroyed()) { clearInterval(iv); return; }
-    const k = Math.min(1, (Date.now() - t0) / dur);
-    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // ease-in-out
-    win.setOpacity(from + (to - from) * e);
-    if (k >= 1) { clearInterval(iv); bspWinFades.delete(win); done(); }
-  }, 16);
-  bspWinFades.set(win, iv);
-}
-
-// ── Minuteur à fond transparent, seul sur un écran ──────────────────
-// La fenêtre de l'écran a un fond noir : elle s'efface, et le minuteur est dessiné dans cette couche
-// transparente, qui laisse passer les clics et ne prend jamais le focus. Jamais « toujours au-dessus » :
-// elle passe derrière la fenêtre qu'on active, et revient devant avec la fenêtre de l'écran (Alt+Tab).
-const timerOverlays = new Map(); // outputId → { win, ready, msg, bye }
-function closeTimerOverlay(id) {
-  const o = timerOverlays.get(id);
-  if (!o) return;
-  timerOverlays.delete(id);
-  clearTimeout(o.bye);
-  if (!o.win.isDestroyed()) o.win.destroy();
-}
-function setTimerOverlay(id, msg, fadeMs, late) {
-  let o = timerOverlays.get(id);
-  const ms = Math.max(0, Math.min(3000, Number(fadeMs) || 0));
-  if (!msg) {
-    if (!o) return;
-    clearTimeout(o.bye);
-    if (late) { o.bye = setTimeout(() => closeTimerOverlay(id), ms + 80); return; }
-    o.msg = { on: {}, fade: ms };
-    if (o.ready) o.win.webContents.send('bsp:timer-overlay-msg', o.msg);
-    o.bye = setTimeout(() => closeTimerOverlay(id), ms + 200);
-    return;
-  }
-  const parent = outputWindows.get(id);
-  if (!parent || parent.isDestroyed()) return;
-  if (!o) {
-    const win = new BrowserWindow({
-      ...parent.getBounds(), show: false, frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
-      resizable: false, focusable: false, skipTaskbar: true, title: `${APP_NAME} — ${id} (minuteur)`, icon: APP_ICON,
-      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
-    });
-    o = { win, ready: false, msg, bye: 0 };
-    timerOverlays.set(id, o);
-    win.setIgnoreMouseEvents(true);
-    const mine = o;
-    win.webContents.on('did-finish-load', () => {
-      if (win.isDestroyed()) return;
-      mine.ready = true;
-      win.showInactive();
-      win.moveTop(); // devant au lancement ; ensuite, une autre fenêtre activée passe devant lui
-      win.webContents.send('bsp:timer-overlay-msg', mine.msg);
-    });
-    win.loadFile(path.join(__dirname, 'timer-overlay.html'), { query: { outputId: id } });
-    return;
-  }
-  clearTimeout(o.bye);
-  o.msg = msg;
-  if (o.ready) o.win.webContents.send('bsp:timer-overlay-msg', msg);
-}
 function outputIdOfWindow(win) {
-  for (const [id, w] of outputWindows) if (w === win) return id;
+  for (const [id, o] of outputWindows) if (o.view === win) return id;
   return null;
 }
 
-function moveToDisplay(win, displayId) {
+function moveToDisplay({ base }, displayId) {
   const disp = displayById(displayId);
   if (!disp) return;
-  win.setFullScreen(false);
-  win.setBounds(disp.bounds);
-  win.setFullScreen(true);
-  const over = timerOverlays.get(outputIdOfWindow(win));
-  if (over && !over.win.isDestroyed()) over.win.setBounds(disp.bounds);
+  base.setFullScreen(false);
+  base.setBounds(disp.bounds);
+  base.setFullScreen(true); // la vue suit (voir follow)
 }
 
 function closeOutputWindow(outputId) {
-  const win = outputWindows.get(outputId);
-  if (win && !win.isDestroyed()) win.close();
+  const o = outputWindows.get(outputId);
+  if (o && !o.base.isDestroyed()) o.base.close();
   outputWindows.delete(outputId);
   return { ok: true };
 }
@@ -412,7 +352,6 @@ function registerIpc() {
   ipcMain.handle('bsp:open-output', (_e, outputId, opts) => openOutputWindow(outputId, opts || {}));
   ipcMain.handle('bsp:close-output', (_e, outputId) => closeOutputWindow(outputId));
   ipcMain.handle('bsp:list-open-outputs', () => Array.from(outputWindows.keys()));
-  // Fondu de visibilité demandé par une page d'affichage (écrans uniquement, jamais le Live 'obs').
   // ── Secrets (token du cloud) chiffrés par l'OS (safeStorage = DPAPI sous Windows) ──
   // Stockés dans userData/bsp-secrets.json, jamais en clair. Clés autorisées uniquement.
   const SECRET_KEYS = new Set(['cloudToken']);
@@ -451,15 +390,11 @@ function registerIpc() {
     if (on && !active) awakeId = powerSaveBlocker.start('prevent-display-sleep');
     if (!on && active) { powerSaveBlocker.stop(awakeId); awakeId = -1; }
   });
-  ipcMain.on('bsp:output-visibility', (e, visible, fadeMs) => {
+  // Un écran plein arrête les clics (on n'active pas par erreur ce qu'il y a derrière) ; sans
+  // arrière-plan, les clics vont à ce qu'on voit.
+  ipcMain.on('bsp:output-solid', (e, solid) => {
     const win = BrowserWindow.fromWebContents(e.sender);
-    const id = outputIdOfWindow(win);
-    if (!id || id === 'obs') return;
-    bspFadeWindow(win, visible ? 1 : 0, fadeMs);
-  });
-  ipcMain.on('bsp:timer-overlay', (e, msg, fadeMs, late) => {
-    const id = outputIdOfWindow(BrowserWindow.fromWebContents(e.sender));
-    if (id && id !== 'obs') setTimerOverlay(id, msg, fadeMs, late);
+    if (win && outputIdOfWindow(win)) win.setIgnoreMouseEvents(!solid);
   });
   ipcMain.handle('bsp:info', () => ({ baseUrl: BASE_URL, httpPort: HTTP_PORT, wsPort: WS_PORT, version: app.getVersion(), updater: bspUpdaterAvailable }));
   setupAutoUpdater();

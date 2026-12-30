@@ -3,17 +3,15 @@
     //   { cfg, run, on:{ sortie: design }, imgs:{ réf: image }, fade }.
     // Cet écran montre on[son id] s'il existe, sinon rien. Il compte tout seul à partir de l'heure
     // commune (bspSlidesNow) : une coupure du réseau n'arrête ni le décompte, ni la fin.
-    var bspTimerMode, bspTimerDisplay, bspTimerMessage;
+    var bspTimerMode, bspTimerDisplay;
     (function () {
       const E = bspTimerEngine;
-      let last = null, mode = null, lastSeq = 0, state = null, design = null, layer = null, canvas = null, raf = 0, token = 0;
+      let mode = null, lastSeq = 0, state = null, design = null, layer = null, canvas = null, raf = 0, token = 0;
       const outputId = () => (typeof BSP_OUTPUT_ID !== 'undefined' ? BSP_OUTPUT_ID : 'obs');
       const windowVisible = (ms) => { if (typeof bspApplyWindowVisible === 'function') bspApplyWindowVisible(ms); };
 
       /** 'full' = il remplit l'écran · 'over' = fond transparent, posé sur le contenu · null = absent. */
       bspTimerMode = () => mode;
-      /** Dernier état reçu, pour la couche transparente d'Electron (sans les images : fond transparent). */
-      bspTimerMessage = () => last && Object.assign({}, last, { imgs: {}, on: { [outputId()]: last.on[outputId()] }, offset: bspSlidesNow() - Date.now() });
 
       function root() {
         if (layer) return layer;
@@ -94,7 +92,6 @@
 
       bspTimerDisplay = function (d) {
         if (d.seq) { if (d.seq <= lastSeq) return; lastSeq = d.seq; }
-        last = d;
         E.loadFonts(document);
         Object.entries(d.imgs || {}).forEach(([ref, url]) => E.setPicture(ref, url));
         const mineOne = (d.on || {})[outputId()], ms = Math.max(0, Math.min(3000, Number(d.fade) || 0));
@@ -104,6 +101,5 @@
         state = { cfg: Object.assign({}, d.cfg, { air: true }), run: d.run };
         design = E.normDesign(mineOne);
         if (!before) enter(mode, ms); else if (before !== mode) { cover(mode, token, 0); windowVisible(350); }
-        if (typeof bspWinAlone !== 'undefined' && bspWinAlone) window.bspDesktop.setTimerOverlay(bspTimerMessage(), ms); // réglage en direct
       };
     })();

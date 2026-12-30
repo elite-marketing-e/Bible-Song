@@ -48,6 +48,18 @@
       opacity: 0 !important;
       transition: opacity .32s ease !important;
     }
+    /* Écran effacé (fenêtre d'écran de l'application) : tout le contenu disparaît, sous-titre compris. */
+    body.bsp-out-hidden #display-container,
+    body.bsp-out-hidden #bg-layer,
+    body.bsp-out-hidden #bg-layer-crossfade,
+    body.bsp-out-hidden #lt-bg-wrap,
+    body.bsp-out-hidden #custom-lt-ref-box,
+    body.bsp-out-hidden #custom-lt-version-bar,
+    body.bsp-out-hidden #custom-lt-main-bar,
+    body.bsp-out-hidden #sd-edge-svg {
+      opacity: 0 !important;
+      transition: opacity var(--bsp-out-fade, .3s) ease !important;
+    }
     /* « Effacer le texte » (bouton du panneau) : masque UNIQUEMENT le texte (chant/verset +
        référence) et garde l'arrière-plan (image/vidéo/couleur, bande LT, arête SD). Piloté par
        le drapeau `hideText` du payload, donc identique sur le Live et chaque écran. */
@@ -257,7 +269,7 @@
     // Marqueur de build VISIBLE : permet de vérifier que c'est bien le dernier code qui
     // tourne (et non une version en cache OBS/Electron). Affiché 6 s en bas à gauche au
     // chargement, loggé en console, et repris dans l'overlay debug.
-    const BSP_BUILD = 'BUILD-27 · 2026-12-24 (28 modèles, réglages par modèle, boucle vidéo, code du serveur)';
+    const BSP_BUILD = 'BUILD-28 · 2026-12-30 (écrans transparents, boucle des fonds vidéo)';
     // Le tampon de build VERT n'apparaît plus automatiquement sur les écrans (demandé : sorties
     // propres). Il reste loggé en console et repris dans l'overlay debug (touche « d ») pour
     // vérifier au besoin que c'est bien le dernier code qui tourne.
@@ -446,38 +458,34 @@
       return true;
     }
 
-    // Fenêtre d'ÉCRAN Electron (jamais le Live 'obs') : « effacer » fait disparaître la fenêtre en
-    // fondu (on voit ce qu'il y a derrière) au lieu de laisser son fond noir ; elle réapparaît dès
-    // qu'un contenu ou un sous-titre arrive. N'envoie l'IPC que sur CHANGEMENT d'état (les UPDATE
-    // peuvent arriver ~30/s). Sans Electron (navigateur, OBS) : no-op.
-    let bspWinVisible = true;
+    // Fenêtre d'ÉCRAN Electron (jamais le Live 'obs') : elle est transparente, donc sans arrière-plan
+    // on voit ce qu'il y a derrière. « Effacer » masque tout le contenu en fondu ; il réapparaît dès
+    // qu'un verset, un chant ou un sous-titre arrive. Sans Electron (navigateur, OBS) : no-op.
     let bspWinWanted = true; // ce que veut le contenu (verset/chant/sous-titre), sous une diapo
-    let bspWinContent = false; // un contenu a vraiment été affiché (bspWinWanted part à true)
-    let bspWinAlone = false;
+    let bspWinSolid = false;
+    const bspWinIsScreen = () => !!(window.bspDesktop && window.bspDesktop.setOutputSolid) && typeof BSP_OUTPUT_ID !== 'undefined' && BSP_OUTPUT_ID !== 'obs';
     function bspSetWindowVisible(visible, fadeMs) {
-      bspWinWanted = bspWinContent = !!visible;
+      bspWinWanted = !!visible;
       bspApplyWindowVisible(fadeMs);
     }
-    // Une diapo garde la fenêtre visible ; un écran « arrêté » la garde cachée, même si le chant
-    // continue d'avancer sur les autres écrans.
+    // Les diapos et le minuteur ont leurs propres couches : ils ne sont pas masqués ici.
     function bspApplyWindowVisible(fadeMs) {
+      if (!bspWinIsScreen()) return;
+      document.body.style.setProperty('--bsp-out-fade', Math.max(0, Number(fadeMs) || 0) + 'ms');
+      document.body.classList.toggle('bsp-out-hidden', !bspWinWanted);
+      bspReportSolid();
+    }
+    /** L'écran est-il plein (diapo, minuteur avec fond, arrière-plan plein écran) ? Dit à la fenêtre
+     *  d'arrêter les clics ou de les laisser passer. Envoyé seulement quand ça change. */
+    function bspReportSolid() {
+      if (!bspWinIsScreen()) return;
       const slide = (typeof bspSlidesMode === 'function') ? bspSlidesMode() : null;
       const timer = (typeof bspTimerMode === 'function') ? bspTimerMode() : null;
-      let visible = (timer || slide === 'slide') ? true : (slide === 'blank' ? false : bspWinWanted);
-      const api = window.bspDesktop;
-      if (!api || typeof api.setOutputVisible !== 'function') return;
-      if (typeof BSP_OUTPUT_ID === 'undefined' || BSP_OUTPUT_ID === 'obs') return;
-      // Minuteur à fond transparent sans rien dessous : cette fenêtre (à fond noir) disparaît et le
-      // minuteur seul est montré dans une couche vraiment transparente (timer-overlay.html).
-      const alone = timer === 'over' && slide !== 'slide' && (slide === 'blank' || !bspWinContent);
-      if (alone) { visible = false; if (!bspWinContent) bspWinWanted = false; }
-      if (alone !== bspWinAlone && typeof api.setTimerOverlay === 'function') {
-        bspWinAlone = alone;
-        api.setTimerOverlay(alone ? bspTimerMessage() : null, fadeMs, !alone && visible);
-      }
-      if (bspWinVisible === !!visible) return;
-      bspWinVisible = !!visible;
-      try { api.setOutputVisible(bspWinVisible, fadeMs); } catch (_) {}
+      const solid = timer === 'full' || slide === 'slide'
+        || (slide !== 'blank' && bspWinWanted && !bspSubActive && !!currentState.bgEnabled && currentState.mode === 'full');
+      if (solid === bspWinSolid) return;
+      bspWinSolid = solid;
+      try { window.bspDesktop.setOutputSolid(solid); } catch (_) {}
     }
 
     function applyUpdateWithThrottle(data) {
@@ -662,6 +670,7 @@
     function bspSubFadeContent(hide) {
       // Sur <body> : masque le texte ET les couches de fond (hors #display-container).
       document.body.classList.toggle('bsp-sub-hide-content', !!hide);
+      bspReportSolid();
     }
     function bspSubShowNow(sub, still) {
       const overlay = document.getElementById('subtitle-overlay');
@@ -1867,6 +1876,7 @@
       // « Effacer le texte » : simple bascule de classe (fondu CSS), AVANT l'anti-doublon et
       // sans relancer de rendu — le fond reste en place, le texte s'efface/réapparaît.
       document.body.classList.toggle('bsp-hide-text', !!(d && d.hideText));
+      setTimeout(bspReportSolid, 0); // une fois currentState à jour
       // ANTI-SCINTILLEMENT : si le contenu visuel est STRICTEMENT identique à ce qui est déjà
       // affiché, on ne relance NI le rendu NI la transition/fondu. Le panneau peut renvoyer la
       // même diapo en rafale (battement, boucle de re-push, double canal bc+idb) — sans ce
@@ -2725,7 +2735,9 @@
         swapping: false,
         enabled: false,
         src: '',
-        playbackRate: 1
+        playbackRate: 1,
+        revealOpacity: 1,
+        relay: 0
       };
       seamlessLoopControllers.set(primaryEl, controller);
       return controller;
@@ -2764,6 +2776,7 @@
             const remaining = duration - current;
             if (remaining <= 0.16) {
               controller.swapping = true;
+              const relay = ++controller.relay; // un relais interrompu ne doit pas finir le suivant
               inactive.currentTime = 0.001;
               inactive.playbackRate = controller.playbackRate;
               inactive.loop = false;
@@ -2774,10 +2787,12 @@
               const p = inactive.play();
               if (p && p.catch) p.catch(() => {});
               requestAnimationFrame(() => {
-                inactive.style.opacity = `${revealOpacity}`;
+                if (!controller.swapping || relay !== controller.relay) return;
+                inactive.style.opacity = `${controller.revealOpacity}`;
                 active.style.opacity = '0';
               });
               setTimeout(() => {
+                if (!controller.swapping || relay !== controller.relay) return; // contenu changé pendant le relais : déjà remis en ordre
                 hideVideoElement(active, false);
                 inactive.style.transition = '';
                 controller.active = inactive;
@@ -2825,12 +2840,15 @@
       videoEl.playbackRate = playbackRate;
       if (loopController) {
         loopController.playbackRate = playbackRate;
+        loopController.revealOpacity = revealOpacity;
       }
 
       if (show && loop && loopController) {
         const active = loopController.active || videoEl;
         const inactive = loopController.inactive || loopController.secondary;
         loopController.enabled = true;
+        loopController.swapping = false;
+        active.style.transition = '';
         active.loop = false;
         inactive.loop = false;
         active.playbackRate = playbackRate;
