@@ -10,6 +10,9 @@
  *   file/<nom>.pptx|pdf    la copie de travail de la bibliothèque (jamais l'original de l'utilisateur)
  *   img/s<sid>-<rev>.png   images des diapos ; <rev> change à chaque modification (cache sûr)
  *   media/<empreinte>.mp4  vidéos et sons extraits du PPTX
+ *
+ * Une VIDÉO est un document d'une seule diapo (d.link = son emplacement, jamais recopiée) ;
+ * un groupe de PHOTOS, un document d'une diapo par photo. Voir media.js pour les autres PC.
  */
 const fs = require('fs');
 const os = require('os');
@@ -17,15 +20,18 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const { execFile, spawn } = require('child_process');
+const { VIDEO_EXT: CLIP_EXT, mp4Codecs, createCopies } = require('./media');
 
 const MAX_FILE = 500 * 1024 * 1024;
 const MAX_EDIT = 5 * 1024 * 1024;
+const MAX_PHOTO = 60 * 1024 * 1024;
+const PHOTO_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
 const WIDTH = 1920;
 const PPT_EXT = ['.pptx', '.ppsx', '.pptm', '.ppt', '.pps'];
 const VIDEO_EXT = ['.mp4', '.m4v', '.webm', '.mov'];
 const AUDIO_EXT = ['.mp3', '.m4a', '.wav', '.ogg', '.aac'];
 const FILE_MIME = {
-  '.png': 'image/png', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/mp4',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mkv': 'video/x-matroska', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/mp4',
   '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.aac': 'audio/aac'
 };
 
@@ -213,6 +219,43 @@ function createSlides({ dataDir, hasPair, log }) {
     } catch (_) {}
   }
 
+  // ── Fichiers d'un document (pour les copies sur les autres PC) ──
+  const sizes = new Map();
+  function filesOf(d) {
+    const out = new Map();
+    const add = (kind, f) => {
+      if (!f) return;
+      const u = `/slides/${d.id}/${kind}/${f}`;
+      if (!sizes.has(u)) { try { sizes.set(u, d.link && kind === 'media' ? d.size : fs.statSync(path.join(dirOf(d.id), kind, f)).size); } catch (_) { return; } }
+      if (sizes.get(u)) out.set(u, { u, s: sizes.get(u) }); // un nom ne change jamais de contenu
+    };
+    (d.slides || []).forEach((s) => { add('img', s.img); (s.media || []).forEach((m) => add('media', m.src)); });
+    return [...out.values()];
+  }
+  const copies = createCopies({ dataDir, decks, filesOf, log });
+
+  // ── Vidéos lues à leur emplacement d'origine ──
+  const gone = new Set(), looked = new Map();
+  const clipName = (from, st) => 'v' + crypto.createHash('sha1').update(from + st.size + st.mtimeMs).digest('hex').slice(0, 16) + path.extname(from).toLowerCase();
+  function setClip(d, from, st) {
+    d.link = from; d.size = st.size; d.mtime = st.mtimeMs; d.rev = (d.rev || 0) + 1; d.codecs = mp4Codecs(from); d.info = null;
+    const old = d.slides[0] || { sid: 1, hidden: false, img: '', th: '', boxes: [], media: [{ id: 1, kind: 'video', x: 0, y: 0, w: 100, h: 100 }] };
+    old.media[0].src = clipName(from, st); old.media[0].file = path.basename(from);
+    d.slides = [old]; d.status = 'ready'; d.error = '';
+    gone.delete(d.id); save(d);
+  }
+  /** Fichier déplacé, clé USB retirée, vidéo ré-exportée ? Lecture asynchrone : un disque lent ne bloque rien. */
+  function checkLink(d) {
+    if (Date.now() - (looked.get(d.id) || 0) < 2000) return;
+    looked.set(d.id, Date.now());
+    fs.stat(d.link, (err, st) => {
+      if (!decks.has(d.id)) return;
+      if (err || !st.isFile()) { gone.add(d.id); return; }
+      gone.delete(d.id);
+      if (st.size !== d.size || st.mtimeMs !== d.mtime) setClip(d, d.link, st);
+    });
+  }
+
   // ── Programmes de conversion ──
   let pptCache = null, sofficeCache = null;
   function hasPowerPoint() {
@@ -352,6 +395,8 @@ function createSlides({ dataDir, hasPair, log }) {
   // Fichier enregistré depuis PowerPoint → nouvelle conversion (vérifié à chaque interrogation du panneau).
   const seen = new Map();
   function checkChanged(d) {
+    if (d.type === 'video' && d.link) { checkLink(d); return; }
+    if (d.type === 'video' || d.type === 'photo') return;
     if (d.status !== 'ready') return;
     let st; try { st = fs.statSync(fileOf(d)); } catch (_) { return; }
     if (st.mtimeMs === d.mtime) return;
@@ -361,7 +406,7 @@ function createSlides({ dataDir, hasPair, log }) {
     startConvert(d);
   }
 
-  const summary = (d) => ({ id: d.id, name: d.name, type: d.type, status: d.status, error: d.error, rev: d.rev || 0, count: (d.slides || []).length, editable: !!d.editable, fonts: d.fonts || [], progress: progressOf(d), ar: d.ar, thumb: d.slides && d.slides[0] ? d.slides[0].th : '', createdAt: d.createdAt });
+  const summary = (d) => ({ id: d.id, name: d.name, type: d.type, status: d.status, error: d.error, rev: d.rev || 0, count: (d.slides || []).length, editable: !!d.editable, fonts: d.fonts || [], progress: progressOf(d), ar: d.ar, thumb: d.slides && d.slides[0] ? d.slides[0].th : '', createdAt: d.createdAt, missing: gone.has(d.id) || undefined, info: d.info, size: d.size });
   const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(obj)); };
   const isLocal = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(String((req.socket && req.socket.remoteAddress) || ''));
 
@@ -375,7 +420,13 @@ function createSlides({ dataDir, hasPair, log }) {
 
   function receive(req, res, url) {
     const { name, ext } = cleanName(url.searchParams.get('name'));
-    if (ext !== '.pdf' && !PPT_EXT.includes(ext)) return json(res, 415, { error: 'type' });
+    const clip = CLIP_EXT.includes(ext);
+    if (ext !== '.pdf' && !PPT_EXT.includes(ext) && !clip) return json(res, 415, { error: 'type' });
+    if (clip) {
+      // Panneau ouvert dans un navigateur : l'emplacement est inconnu, il faut une copie. On garde 1 Go libre.
+      let free = 0; try { const f = fs.statfsSync(dataDir); free = f.bavail * f.bsize; } catch (_) {}
+      if (!(Number(req.headers['content-length']) + 1e9 < free)) { req.resume(); return json(res, 507, { error: 'space' }); }
+    }
     const id = 'd' + crypto.randomBytes(9).toString('hex');
     fs.mkdirSync(path.join(dirOf(id), 'file'), { recursive: true });
     const dst = path.join(dirOf(id), 'file', name + ext);
@@ -390,13 +441,21 @@ function createSlides({ dataDir, hasPair, log }) {
       if (failed) return;
       if (!head) head = c.slice(0, 8);
       size += c.length;
-      if (size > MAX_FILE) { fail(413, 'too-large'); req.resume(); return; }
+      if (size > MAX_FILE && !clip) { fail(413, 'too-large'); req.resume(); return; }
       if (!out.write(c)) { req.pause(); out.once('drain', () => req.resume()); }
     });
     req.on('aborted', () => fail(400, 'aborted'));
     out.on('error', () => fail(500, 'disk'));
     req.on('end', () => {
       if (failed) return;
+      if (clip) {
+        out.end(() => {
+          const d = { id, name, file: name + ext, type: 'video', createdAt: Date.now(), rev: 0, slides: [], ar: 16 / 9, status: 'ready' };
+          try { setClip(d, dst, fs.statSync(dst)); } catch (_) { return fail(500, 'disk'); }
+          decks.set(id, d); json(res, 200, summary(d));
+        });
+        return;
+      }
       const sig = (head || Buffer.alloc(0)).toString('latin1');
       const ok = ext === '.pdf' ? sig.startsWith('%PDF') : (sig.startsWith('PK\x03\x04') || sig.startsWith('\xd0\xcf\x11\xe0'));
       if (!ok) return fail(415, 'content');
@@ -413,6 +472,82 @@ function createSlides({ dataDir, hasPair, log }) {
     const chunks = []; let size = 0;
     req.on('data', (c) => { size += c.length; if (size <= MAX_EDIT) chunks.push(c); });
     req.on('end', () => { let o = null; try { if (size <= MAX_EDIT) o = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (_) {} cb(o); });
+  }
+
+  /** Vidéo choisie dans l'application, sur CE PC : on retient son emplacement. */
+  function linkClip(res, body) {
+    const from = path.normalize(String((body && body.path) || ''));
+    const ext = path.extname(from).toLowerCase();
+    if (!/^[a-z]:\\/i.test(from) && !(process.platform !== 'win32' && from.startsWith('/'))) return json(res, 400, { error: 'path' });
+    if (!CLIP_EXT.includes(ext)) return json(res, 415, { error: 'type' });
+    fs.stat(from, (err, st) => {
+      if (err || !st.isFile() || !st.size) return json(res, 404, { error: 'missing' });
+      let d = body.id ? decks.get(String(body.id)) : null;
+      if (d && d.type !== 'video') return json(res, 400, { error: 'type' });
+      if (!d) {
+        const id = 'd' + crypto.randomBytes(9).toString('hex');
+        fs.mkdirSync(path.join(dirOf(id), 'img'), { recursive: true });
+        d = { id, name: path.basename(from, path.extname(from)).slice(0, 120), file: path.basename(from), type: 'video', createdAt: Date.now(), rev: 0, slides: [], ar: 16 / 9 };
+        decks.set(id, d);
+      }
+      setClip(d, from, st);
+      log('clip_linked', d.name);
+      json(res, 200, d);
+    });
+  }
+  function newPhotos(res, body) {
+    const id = 'd' + crypto.randomBytes(9).toString('hex');
+    fs.mkdirSync(path.join(dirOf(id), 'img'), { recursive: true });
+    const d = { id, name: String((body && body.name) || 'Photos').slice(0, 120), file: '', type: 'photo', createdAt: Date.now(), rev: 1, slides: [], ar: 16 / 9, status: 'ready', size: 0 };
+    decks.set(id, d); save(d); json(res, 200, d);
+  }
+  const imageKind = (b) => (b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b.toString('latin1', 0, 4) === '\x89PNG' ? 'image/png' : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'image/webp' : b.toString('latin1', 0, 4) === 'GIF8' ? 'image/gif' : '');
+  /** Corps = miniature puis image (« th » = taille de la miniature). Pour une vidéo : la miniature seule. */
+  function addPicture(req, res, url, d) {
+    const chunks = []; let size = 0;
+    req.on('data', (c) => { size += c.length; if (size <= MAX_PHOTO) chunks.push(c); });
+    req.on('end', () => {
+      if (size > MAX_PHOTO) return json(res, 413, { error: 'too-large' });
+      const all = Buffer.concat(chunks), n = Number(url.searchParams.get('th')) || 0;
+      const th = all.subarray(0, n), img = all.subarray(n);
+      if (imageKind(th) !== 'image/jpeg' || !decks.has(d.id)) return json(res, 415, { error: 'type' });
+      const tag = crypto.randomBytes(5).toString('hex'), dir = path.join(dirOf(d.id), 'img');
+      fs.mkdirSync(dir, { recursive: true });
+      try {
+        if (d.type === 'video') {
+          const old = d.slides[0].th;
+          d.slides[0].th = `p${tag}.th.jpg`; fs.writeFileSync(path.join(dir, d.slides[0].th), th);
+          if (old) fs.unlink(path.join(dir, old), () => {});
+          const q = (k, hi) => num(url.searchParams.get(k), 0, hi);
+          d.info = { dur: q('dur', 1e6), w: Math.round(q('w', 20000)), h: Math.round(q('h', 20000)) };
+          if (d.info.w && d.info.h) d.ar = d.info.w / d.info.h;
+        } else {
+          const kind = imageKind(img); if (!kind) return json(res, 415, { error: 'type' });
+          const s = { sid: 1 + d.slides.reduce((m, x) => Math.max(m, x.sid), 0), hidden: false, img: `f${tag}${PHOTO_EXT[kind]}`, th: `f${tag}.th.jpg`, boxes: [], media: [], name: String(url.searchParams.get('name') || '').slice(0, 120) };
+          fs.writeFileSync(path.join(dir, s.img), img); fs.writeFileSync(path.join(dir, s.th), th);
+          d.slides.push(s); d.size = (d.size || 0) + img.length;
+        }
+        d.rev = (d.rev || 0) + 1; save(d);
+      } catch (e) { log('picture_error', e.message); return json(res, 507, { error: 'space' }); }
+      json(res, 200, d);
+    });
+  }
+  /** Réglages d'un document : nom, lecture, ordre des photos, photo retirée. */
+  function setOptions(res, d, b) {
+    if (!b) return json(res, 400, { error: 'body' });
+    if (typeof b.name === 'string' && b.name.trim()) { d.name = b.name.trim().slice(0, 120); d.rev++; }
+    if (b.opts && typeof b.opts === 'object') {
+      const o = Object.assign({}, d.opts, b.opts);
+      if (JSON.stringify(o).length < 200000) d.opts = o;
+    }
+    if (d.type === 'photo') {
+      if (Array.isArray(b.order) && b.order.length === d.slides.length && new Set(b.order).size === d.slides.length && b.order.every((x) => d.slides.some((s) => s.sid === x))) { d.slides = b.order.map((x) => d.slides.find((s) => s.sid === x)); d.rev++; }
+      if (b.removePhoto) {
+        const s = d.slides.find((x) => x.sid === b.removePhoto);
+        if (s) { d.slides = d.slides.filter((x) => x !== s); d.rev++; [s.img, s.th].forEach((f) => fs.unlink(path.join(dirOf(d.id), 'img', f), () => {})); }
+      }
+    }
+    save(d); json(res, 200, d);
   }
 
   const num = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || 0));
@@ -470,6 +605,13 @@ function createSlides({ dataDir, hasPair, log }) {
     if (m) {
       const type = FILE_MIME[path.extname(m[3]).toLowerCase()];
       if (!type || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404); res.end(); return true; }
+      const k = decks.get(m[1]);
+      if (m[2] === 'media' && k && k.link) {
+        // Pas de cache : le navigateur garderait des gigaoctets d'une vidéo déjà présente sur ce disque.
+        if (!k.slides[0] || k.slides[0].media[0].src !== m[3]) { res.writeHead(404); res.end(); return true; }
+        sendFile(req, res, k.link, type, { 'Cache-Control': 'no-store' });
+        return true;
+      }
       sendFile(req, res, path.join(dirOf(m[1]), m[2], m[3]), type, { 'Cache-Control': 'public, max-age=31536000, immutable' });
       return true;
     }
@@ -481,14 +623,31 @@ function createSlides({ dataDir, hasPair, log }) {
     if (urlPath === '/api/slides') {
       if (req.method === 'POST') { receive(req, res, url); return true; }
       decks.forEach(checkChanged);
-      hasPowerPoint().then((ppt) => json(res, 200, { powerpoint: ppt, libreoffice: !!sofficePath(), decks: [...decks.values()].sort((a, b) => b.createdAt - a.createdAt).map(summary) }));
+      hasPowerPoint().then((ppt) => json(res, 200, { powerpoint: ppt, libreoffice: !!sofficePath(), decks: [...decks.values()].sort((a, b) => b.createdAt - a.createdAt).map(summary), devices: copies.devices() }));
       return true;
     }
-    m = /^\/api\/slides\/(d[0-9a-f]{18})(?:\/(edits|open|file|retry))?$/.exec(urlPath);
+    if (urlPath === '/api/slides/copies' && req.method === 'POST') {
+      readJson(req, (b) => { const o = b && copies.report(req, b); json(res, o ? 200 : 400, o || { error: 'body' }); });
+      return true;
+    }
+    if (urlPath === '/api/slides/link' && req.method === 'POST') {
+      if (!isLocal(req)) { json(res, 403, { error: 'local-only' }); return true; }
+      readJson(req, (b) => linkClip(res, b)); return true;
+    }
+    if (urlPath === '/api/slides/photos' && req.method === 'POST') { readJson(req, (b) => newPhotos(res, b)); return true; }
+    m = /^\/api\/slides\/(d[0-9a-f]{18})(?:\/(edits|open|file|retry|picture|options|copy))?$/.exec(urlPath);
     const d = m && decks.get(m[1]);
     if (!d) { json(res, 404, { error: 'unknown' }); return true; }
     const action = m[2] || '';
 
+    if (action === 'picture' && req.method === 'POST' && ['video', 'photo'].includes(d.type)) { addPicture(req, res, url, d); return true; }
+    if (action === 'options' && req.method === 'POST') { readJson(req, (b) => setOptions(res, d, b)); return true; }
+    if (action === 'copy' && req.method === 'POST') {
+      readJson(req, (b) => { const ok = b && ['send', 'pause', 'remove'].includes(b.state) && copies.set(d.id, String(b.dev), b.state); json(res, ok ? 200 : 400, ok ? { devices: copies.devices() } : { error: 'device' }); });
+      return true;
+    }
+    if (['video', 'photo'].includes(d.type) && ['open', 'file', 'retry', 'edits'].includes(action)) { json(res, 405, { error: 'method' }); return true; }
+    if (!action && req.method === 'DELETE') copies.forget(d.id);
     if (!action && req.method === 'GET') { checkChanged(d); json(res, 200, d); return true; }
     if (!action && req.method === 'DELETE' && d.status === 'converting') {
       // Import en cours : le document disparaît tout de suite, le script s'arrête à la diapo

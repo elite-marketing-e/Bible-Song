@@ -10,11 +10,11 @@
     // à l'autre du chant DÉJÀ à l'antenne ne reprend pas un écran où l'on a mis des diapos.
 
     Object.assign(I18N.en, {
-      ui_tab_slides: 'Slides', slides_import: '+ Import a PPTX or PDF', slides_import_hint: 'or drop the file here', slides_import_short: 'Import',
-      slides_empty_title: 'No document yet', slides_empty_text: 'Import a PowerPoint or a PDF: it stays in this list, ready to project.',
+      ui_tab_slides: 'Slides', slides_import_short: 'Import',
+      slides_empty_title: 'No document yet',
       slides_pick: 'Choose a document on the left.', slides_bad_pair: 'The server refused the pairing code. Open the panel with the new link shown on the main PC.', slides_no_server: 'The slide reader needs the app’s server. Open the panel from the EEAM_BibleSong Pro app.',
       slides_count: '{n} slides', slides_count_1: '1 slide', slides_pages: '{n} pages', slides_pages_1: '1 page', slides_converting: 'Preparing the slides…', slides_uploading: 'Importing… {n} %', slides_prog_wait: 'Waiting…', slides_prog_open: 'Opening the file…', slides_prog: 'Preparing {p} % · slide {n} of {total}', slides_cancel: 'Cancel the import', slides_cancelled: 'Import cancelled', slides_fonts_1: '1 missing font', slides_fonts_n: '{n} missing fonts', slides_fonts_text: 'Not on this PC: {names}. PowerPoint used another font instead, so the texts may look different.', slides_fonts_help: 'Install the font, close PowerPoint, then convert again. Or import the document as a PDF made on the PC where it looks right.', slides_fonts_redo: 'Convert again', slides_fonts_ok: 'Hide',
-      slides_bad_type: 'This file is not a PPTX or a PDF.', slides_too_large: 'This file is too large (500 MB maximum).', slides_import_failed: 'The import failed. Try again.',
+      slides_too_large: 'This file is too large (500 MB maximum).', slides_import_failed: 'The import failed. Try again.',
       slides_err_noppt: 'PowerPoint is not installed on this PC, so this file cannot be converted. Save it as a PDF, then import the PDF.', slides_err_convert: 'This document could not be converted. It may be protected by a password or damaged.', slides_err_reload: 'The last version could not be read. The previous one is still shown.', slides_retry: 'Try again',
       slides_edit: 'Edit the slide', slides_open_ppt: 'Open in PowerPoint', slides_open_ppt_done: 'Save in PowerPoint: the slides reload by themselves.', slides_open_ppt_local: 'This only works on the PC where the app runs.', slides_copy: 'Save a copy', slides_delete: 'Delete', slides_delete_confirm: 'Remove “{name}” from the app? Your original file is not touched.', slides_delete_live: 'This document is on a screen. Stop it first.', slides_to_setlist: '+ Setlist', slides_in_setlist: 'Document added to the setlist', slides_reloaded: 'Slides reloaded',
       slides_all: 'All screens', slides_project: 'Project', slides_replace: 'Replace', slides_stop: 'Stop', slides_everywhere: 'everywhere', slides_on: 'on {name}',
@@ -27,11 +27,11 @@
       slides_screens: 'What each screen shows right now', slides_clear_all: 'Clear everything', slides_nothing: 'Nothing', slides_song: 'Song', slides_verse: 'Verse', slides_subtitle: 'Subtitle', slides_back: 'Show the song again', slides_back_verse: 'Show the verse again', slides_missing: 'document not found', slides_setlist_kind: 'Slides'
     });
     Object.assign(I18N.fr, {
-      ui_tab_slides: 'Diapos', slides_import: '+ Importer un PPTX ou un PDF', slides_import_hint: 'ou glisse le fichier ici', slides_import_short: 'Importer',
-      slides_empty_title: 'Aucun document', slides_empty_text: 'Importe un PowerPoint ou un PDF : il reste dans cette liste, prêt à projeter.',
+      ui_tab_slides: 'Diapos', slides_import_short: 'Importer',
+      slides_empty_title: 'Aucun document',
       slides_pick: 'Choisis un document à gauche.', slides_bad_pair: 'Le serveur a refusé le code d’appairage. Ouvre le panneau avec le nouveau lien affiché sur le PC principal.', slides_no_server: 'Le lecteur de diapos a besoin du serveur de l’app. Ouvre le panneau depuis l’application EEAM_BibleSong Pro.',
       slides_count: '{n} diapos', slides_count_1: '1 diapo', slides_pages: '{n} pages', slides_pages_1: '1 page', slides_converting: 'Préparation des diapos…', slides_uploading: 'Import… {n} %', slides_prog_wait: 'En attente…', slides_prog_open: 'Ouverture du fichier…', slides_prog: 'Préparation {p} % · diapo {n} sur {total}', slides_cancel: 'Annuler l’import', slides_cancelled: 'Import annulé', slides_fonts_1: '1 police manquante', slides_fonts_n: '{n} polices manquantes', slides_fonts_text: 'Introuvable sur ce PC : {names}. PowerPoint a mis une autre police à la place : les textes peuvent être différents de l’original.', slides_fonts_help: 'Installe la police, ferme PowerPoint, puis reconvertis. Ou importe le document en PDF, créé sur le PC où il s’affiche bien.', slides_fonts_redo: 'Reconvertir', slides_fonts_ok: 'Masquer',
-      slides_bad_type: 'Ce fichier n’est ni un PPTX ni un PDF.', slides_too_large: 'Ce fichier est trop lourd (500 Mo maximum).', slides_import_failed: 'L’import a échoué. Réessaie.',
+      slides_too_large: 'Ce fichier est trop lourd (500 Mo maximum).', slides_import_failed: 'L’import a échoué. Réessaie.',
       slides_err_noppt: 'PowerPoint n’est pas installé sur ce PC : ce fichier ne peut pas être converti. Enregistre-le en PDF, puis importe le PDF.', slides_err_convert: 'Ce document n’a pas pu être converti. Il est peut-être protégé par un mot de passe ou abîmé.', slides_err_reload: 'La dernière version n’a pas pu être lue. La précédente reste affichée.', slides_retry: 'Réessayer',
       slides_edit: 'Modifier la diapo', slides_open_ppt: 'Ouvrir dans PowerPoint', slides_open_ppt_done: 'Enregistre dans PowerPoint : les diapos se rechargent toutes seules.', slides_open_ppt_local: 'Possible seulement sur le PC où tourne l’application.', slides_copy: 'Enregistrer une copie', slides_delete: 'Supprimer', slides_delete_confirm: 'Retirer « {name} » de l’application ? Ton fichier d’origine n’est pas touché.', slides_delete_live: 'Ce document est sur un écran. Arrête-le d’abord.', slides_to_setlist: '+ Setlist', slides_in_setlist: 'Document ajouté à la setlist', slides_reloaded: 'Diapos rechargées',
       slides_all: 'Tous les écrans', slides_project: 'Projeter', slides_replace: 'Remplacer', slides_stop: 'Arrêter', slides_everywhere: 'partout', slides_on: 'sur {name}',
@@ -46,7 +46,7 @@
 
     const bspSl = {
       decks: [], full: {}, cur: null, idx: {}, target: 'all', fade: 600, view: 'one', tile: 230,
-      vol: 0.8, sound: 'all', live: { all: null, by: {} }, off: {}, play: {}, loop: {}, dur: {}, fontsOk: {}, drafts: {}, busy: '',
+      vol: 0.8, sound: 'all', live: { all: null, by: {} }, off: {}, play: {}, loop: {}, dur: {}, fontsOk: {}, drafts: {}, busy: '', auto: {}, bad: {}, devices: [], ask: null, drag: false,
       tab: false, open: false, upload: null, loaded: false, offline: false, watchUntil: 0, sig: ''
     };
     (function () {
@@ -89,6 +89,7 @@
       const base = () => /^http/.test(location.protocol) ? '' : ((typeof bspMediaServerBase === 'function' && bspMediaServerBase()) || null);
       const absBase = () => /^http/.test(location.protocol) ? location.origin : (base() || '');
       const pair = () => encodeURIComponent((typeof getRemoteShowPairCode === 'function' && getRemoteShowPairCode()) || '');
+      let kit = null; // vidéos, photos, copies : slides-media.js
       const api = (p, q) => base() + '/api/slides' + (p || '') + '?pair=' + pair() + (q || '');
       const fileUrl = (d, kind, f) => `/slides/${d.id}/${kind}/${f}`;
       const pic = (d, f) => (base() || '') + fileUrl(d, 'img', f);
@@ -98,10 +99,10 @@
         if (typeof bspRefreshServerLanIps === 'function') await bspRefreshServerLanIps();
         return pair() !== old;
       }
-      async function call(p, opts) {
+      async function call(p, opts, q) {
         if (base() == null) throw Object.assign(new Error('offline'), { code: 'offline' });
-        let r = await fetch(api(p), Object.assign({ cache: 'no-store' }, opts));
-        if (r.status === 401 && await freshPair()) r = await fetch(api(p), Object.assign({ cache: 'no-store' }, opts));
+        let r = await fetch(api(p, q), Object.assign({ cache: 'no-store' }, opts));
+        if (r.status === 401 && await freshPair()) r = await fetch(api(p, q), Object.assign({ cache: 'no-store' }, opts));
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw Object.assign(new Error(j.error || r.status), { code: j.error });
         return j;
@@ -114,7 +115,7 @@
       };
       const mkey = (d, s, m) => `${d.id}/${s.sid}/${m.id}`;
       /** En boucle ? Le choix fait ici (bouton « Boucle ») passe avant celui de PowerPoint. */
-      const loopOf = (d, s, m) => { const v = SL.loop[mkey(d, s, m)]; return v != null ? !!v : !!m.loop; };
+      const loopOf = (d, s, m) => !!kit.opt(d, s, m).loop;
 
       // ── Qui montre quoi ──
       const outputs = () => (typeof bspSubtitleOutputList === 'function' ? bspSubtitleOutputList() : [['obs', 'Live']]);
@@ -132,22 +133,32 @@
       // ── Lecture des vidéos : une horloge côté panneau, les écrans la suivent ──
       function posOf(k) {
         const p = SL.play[k]; if (!p) return 0;
-        let v = p.pos + (p.on ? (Date.now() - p.t0) / 1000 : 0);
-        const d = SL.dur[k];
-        if (d) v = p.loop ? v % d : Math.min(v, d);
-        return Math.max(0, v);
+        const [a, e] = kit.span(k), v = p.pos + (p.on ? Math.max(0, Date.now() - p.t0) / 1000 : 0);
+        return Math.max(a, e && v >= e ? (p.loop ? a + (v - a) % (e - a) : e) : v);
       }
       const setPlay = (k, on, pos, loop) => { SL.play[k] = { on, pos, t0: Date.now(), loop: loop != null ? loop : !!(SL.play[k] && SL.play[k].loop) }; };
       function playState() {
-        const o = {};
-        Object.keys(SL.play).forEach((k) => { o[k] = { on: SL.play[k].on, pos: posOf(k), at: bspSlidesNow(), loop: !!SL.play[k].loop }; });
+        const o = {}, now = Date.now();
+        Object.keys(SL.play).forEach((k) => {
+          const p = SL.play[k], x = kit.find(k).o, [a, e] = kit.span(k), again = p.loop && e && p.pos + (now - p.t0) / 1000 >= e;
+          o[k] = {
+            on: p.on, pos: posOf(k), at: bspSlidesNow() + Math.max(0, p.t0 - now), loop: !!p.loop, a, b: x.b ? e : 0, end: x.end,
+            fi: x.start === 'auto' && !again ? x.fi : 0, fo: x.end === 'image' ? 0 : x.fo, vol: x.mute ? 0 : x.vol != null ? x.vol : SL.vol
+          };
+        });
         return o;
       }
       /** La diapo arrive à l'antenne : départ automatique si PowerPoint le demande. */
       function armMedia(d) {
-        const s = slideOf(d);
-        Object.keys(SL.play).forEach((k) => { if (k.startsWith(d.id + '/')) delete SL.play[k]; });
-        if (s) (s.media || []).forEach((m) => { if (m.src) setPlay(mkey(d, s, m), !!m.auto && deckLive(d.id), 0, loopOf(d, s, m)); });
+        const s = slideOf(d), was = {}, lv = deckLive(d.id);
+        Object.keys(SL.play).forEach((k) => { if (k.startsWith(d.id + '/')) { was[k] = posOf(k); delete SL.play[k]; } });
+        if (s) (s.media || []).forEach((m) => {
+          if (!m.src) return;
+          const k = mkey(d, s, m), o = kit.opt(d, s, m), [a, e] = kit.span(k, o), clip = kit.isClip(d);
+          // Une vidéo part de l'endroit choisi dans l'aperçu ; un court délai laisse les écrans la charger.
+          setPlay(k, o.start === 'auto' && lv, clip && was[k] && (!e || was[k] < e - 0.05) ? was[k] : a, o.loop);
+          if (clip) SL.play[k].t0 += 800;
+        });
       }
 
       // ── Diffusion : toujours l'état complet ──
@@ -156,8 +167,10 @@
         if (!s) return null;
         if (SL.off[id]) return 'blank'; // second clic sur la diapo : écran vide, prêt à revenir
         const i = d.slides.indexOf(s), next = d.slides.slice(i + 1).find((x) => !x.hidden);
+        const clip = kit.isClip(d), kind = clip || kit.isPhotos(d) ? d.type : '';
+        const fit = clip ? kit.opt(d, s, s.media[0]).fit : kind ? kit.photoOpt(d).fit : '';
         return {
-          key: `${d.id}/${s.sid}/${s.img}`, img: fileUrl(d, 'img', s.img), ar: s.ar || d.ar || 16 / 9,
+          key: kind ? `${d.id}/${clip ? s.media[0].src : s.img}/${fit}` : `${d.id}/${s.sid}/${s.img}`, kind, fit, img: s.img ? fileUrl(d, 'img', s.img) : '', ar: s.ar || d.ar || 16 / 9,
           media: (s.media || []).filter((m) => m.src).map((m) => ({ key: mkey(d, s, m), kind: m.kind, src: fileUrl(d, 'media', m.src), x: m.x, y: m.y, w: m.w, h: m.h, loop: loopOf(d, s, m) })),
           next: next ? fileUrl(d, 'img', next.img) : ''
         };
@@ -230,6 +243,33 @@
         Object.keys(SL.play).forEach((k) => { if (!deckLive(k.split('/')[0])) { SL.play[k] = { on: false, pos: 0, t0: Date.now(), loop: SL.play[k].loop }; } });
         changed();
       }
+      /** Vidéo terminée : les écrans qui la montrent se vident, ou passent à la suite. */
+      function leaveDeck(id) {
+        const on = outputs().map((o) => o[0]).filter((o) => shownOn(o) === id), all = SL.live.all === id;
+        if (all) SL.live.all = null;
+        on.forEach((o) => { if (contentLive() || subtitleOn(o) || SL.live.all) SL.live.by[o] = 'blank'; else delete SL.live.by[o]; });
+        return all ? ['all'] : on;
+      }
+      async function finished(k) {
+        const { d, s, o } = kit.find(k), p = SL.play[k]; if (!d || !p) return;
+        const lv = deckLive(d.id) && !SL.off[d.id];
+        if (o.end === 'debut' || (lv && o.end !== 'image')) p.pos = kit.span(k, o)[0];
+        if (!lv || o.end === 'image') return;
+        if (o.end === 'debut') { broadcast(); return; }
+        if (o.end === 'suite') {
+          if (!kit.isClip(d)) { step(1, d.id); return; }
+          const n = SL.decks[SL.decks.findIndex((x) => x.id === d.id) + 1];
+          if (n && n.status === 'ready' && !n.missing) {
+            try { if (!SL.full[n.id]) await loadDeck(n.id); } catch (_) {}
+            if (deck(n.id) && slideOf(deck(n.id)) && deckLive(d.id)) {
+              const to = SL.live.all === d.id ? ['all'] : outputs().map((x) => x[0]).filter((x) => shownOn(x) === d.id);
+              if (SL.cur === d.id) SL.cur = n.id;
+              to.forEach((x) => project(n.id, x)); return;
+            }
+          }
+        }
+        leaveDeck(d.id); changed();
+      }
       /** Vide l'écran sans quitter la diapo, ou la remet. La vidéo se met en pause puis reprend. */
       function toggleOff(d) {
         const off = !SL.off[d.id], s = slideOf(d);
@@ -254,9 +294,7 @@
         if (dr) { dr.sid = sid; dr.sel = -1; render(); return; }
         if (!d.slides.some((s) => s.sid === sid)) return;
         if (slideOf(d).sid === sid && !(opts && opts.force)) return;
-        SL.idx[d.id] = sid; delete SL.off[d.id];
-        armMedia(d);
-        if (deckLive(d.id)) changed(); else { saveSession(); render(); }
+        showSlide(d, sid);
       }
       function step(n, id) {
         const d = deck(id); if (!d) return;
@@ -266,7 +304,12 @@
         const s = list[at + n];
         if (!s) return;
         if (!id || id === SL.cur) go(s.sid);
-        else { SL.idx[d.id] = s.sid; delete SL.off[d.id]; armMedia(d); changed(); }
+        else showSlide(d, s.sid);
+      }
+      /** Affiche une diapo d'un document, même s'il n'est pas ouvert dans le panneau (diaporama). */
+      function showSlide(d, sid) {
+        SL.idx[d.id] = sid; delete SL.off[d.id]; kit.nudge(d.id); armMedia(d);
+        if (deckLive(d.id)) changed(); else { saveSession(); render(); }
       }
 
       // ── Points d'entrée appelés par le reste du panneau ──
@@ -320,6 +363,7 @@
         if (!SL.full[id]) { try { await loadDeck(id); } catch (_) { return; } }
         if (action === 'next' || action === 'prev') step(action === 'next' ? 1 : -1, id);
         else if (deckLive(id)) stop('all'); else project(id, 'all');
+        if (SL.open) render();
       };
 
       // ── Chargement ──
@@ -337,11 +381,11 @@
           const r = await call('');
           SL.offline = false; SL.loaded = true;
           // L'avancement ne compte pas : il se met à jour sur place, sans redessiner l'espace de travail.
-          const sig = JSON.stringify(r.decks.map((d) => Object.assign({}, d, { progress: null })));
+          const sig = JSON.stringify([r.decks.map((d) => Object.assign({}, d, { progress: null })), kit.copySig.call(null, SL.devices = r.devices || [])]);
           const before = new Map(SL.decks.map((d) => [d.id, d.status]));
           const moved = sig !== SL.sig; SL.sig = sig; SL.decks = r.decks;
           conv = r.decks.some((d) => d.status === 'converting');
-          syncProgress();
+          syncProgress(); kit.syncCopies();
           for (const s of r.decks) {
             const was = before.get(s.id);
             if (was === 'converting' && s.status === 'ready' && fontsMissing(s).length) toast(s.name + ' — ' + fontsTitle(s));
@@ -349,7 +393,7 @@
             if (s.status !== 'ready' || (mine && mine.rev === s.rev)) continue;
             if (!mine && s.id !== SL.cur && !deckLive(s.id)) continue;
             await loadDeck(s.id);
-            if (mine && !SL.busy) toast(t('slides_reloaded'));
+            if (mine && !SL.busy && !s.info && !kit.isPhotos(s)) toast(t('slides_reloaded'));
             if (deckLive(s.id)) broadcast();
           }
           Object.keys(SL.full).forEach((id) => { if (!r.decks.some((d) => d.id === id)) { delete SL.full[id]; if (deckLive(id)) { forget(id); broadcast(); } } });
@@ -362,16 +406,20 @@
         }
         polling = false;
         clearTimeout(timer);
-        if (SL.tab || SL.open || conv || anyLive() || Date.now() < SL.watchUntil) timer = setTimeout(poll, conv ? 1000 : 3000);
+        if (SL.tab || SL.open || conv || anyLive() || SL.devices.some((v) => v.online && v.rate) || Date.now() < SL.watchUntil) timer = setTimeout(poll, conv || SL.devices.some((v) => v.rate) ? 1000 : 3000);
       }
 
       // ── Import ──
-      function importFiles(files) {
-        const list = [...(files || [])];
-        const next = () => {
-          const f = list.shift(); if (!f) return;
-          if (!/\.(pptx|ppsx|pptm|ppt|pps|pdf)$/i.test(f.name)) { toast(t('slides_bad_type')); next(); return; }
-          if (f.size > 500 * 1048576) { toast(t('slides_too_large')); next(); return; }
+      function importFiles(files, into) {
+        const g = kit.sortFiles([...(files || [])]);
+        const list = [...g.clips, ...g.docs];
+        const next = async () => {
+          const f = list.shift();
+          if (!f) { if (g.photos.length && base() != null) await kit.importPhotos(g.photos.splice(0), into && into.photos ? deck(into.photos) : null); return; }
+          const clip = kit.sortFiles([f]).clips.length > 0;
+          if (!clip && !/\.(pptx|ppsx|pptm|ppt|pps|pdf)$/i.test(f.name)) { toast(T('slides_bad_type', { name: f.name })); next(); return; }
+          if (clip && base() != null && await kit.linkClip(f, into && into.clip)) { poll(); next(); return; }
+          if (!clip && f.size > 500 * 1048576) { toast(t('slides_too_large')); next(); return; }
           if (base() == null) { toast(t('slides_no_server')); return; }
           // XMLHttpRequest : le seul moyen simple d'avoir la progression de l'envoi.
           const send = (again) => {
@@ -384,8 +432,9 @@
             if ((x.status === 401 || !x.status) && !again && await freshPair()) { send(true); return; }
             SL.upload = null;
             let j = {}; try { j = JSON.parse(x.responseText); } catch (_) {}
-            if (x.status === 200) { SL.cur = j.id; SL.decks.unshift(j); if (SL.tab) openWorkspace(); }
-            else toast(t(['type', 'content'].includes(j.error) ? 'slides_bad_type' : j.error === 'too-large' ? 'slides_too_large' : j.error === 'pair' ? 'slides_bad_pair' : 'slides_import_failed'));
+            if (x.status === 200) { if (clip) kit.fresh(j, true); SL.cur = j.id; SL.decks = SL.decks.filter((y) => y.id !== j.id); SL.decks.unshift(j); if (SL.tab) openWorkspace(); }
+            else if (['type', 'content'].includes(j.error)) toast(T('slides_bad_type', { name: f.name }));
+            else toast(t(j.error === 'space' ? 'clip_space' : j.error === 'too-large' ? 'slides_too_large' : j.error === 'pair' ? 'slides_bad_pair' : 'slides_import_failed'));
             render(); poll(); next();
           };
           x.open('POST', api('', '&name=' + encodeURIComponent(f.name)));
@@ -395,9 +444,12 @@
         };
         next();
       }
-      function pickFile() {
+      let pickInto = null;
+      function pickFile(into) {
+        pickInto = into && !into.type ? into : null;
         let i = $('bsp-sl-file');
-        if (!i) { i = h('input', { type: 'file', id: 'bsp-sl-file', multiple: true, accept: '.pptx,.ppsx,.pptm,.ppt,.pps,.pdf', style: 'display:none', onchange: () => { importFiles(i.files); i.value = ''; } }); document.body.append(i); }
+        if (!i) { i = h('input', { type: 'file', id: 'bsp-sl-file', multiple: true, style: 'display:none', onchange: () => { importFiles(i.files, pickInto); i.value = ''; } }); document.body.append(i); }
+        i.accept = pickInto && pickInto.clip ? '.mp4,.m4v,.mov,.webm,.mkv' : pickInto ? 'image/*' : '.pptx,.ppsx,.pptm,.ppt,.pps,.pdf,.mp4,.m4v,.mov,.webm,.mkv,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif';
         i.click();
       }
       // Glisser-déposer un fichier n'importe où quand l'onglet Diapos est ouvert.
@@ -592,14 +644,14 @@
       function still(slot, url) {
         const k = slot + '|' + url;
         let e = pool.get(k);
+        if (!url) return h('span');
         if (!e) { e = h('img', { src: url, alt: '', class: 'fit', draggable: 'false' }); e.decoding = 'sync'; }
         used.set(k, e); return e;
       }
       const btn = (label, on, cls, attrs) => h('button', Object.assign({ type: 'button', class: 'bsp-sl-b' + (cls ? ' ' + cls : ''), onclick: on }, attrs), label);
       const seg = (items, cur, on, label, disabled) => h('div', { class: 'bsp-sl-seg', role: 'group', 'aria-label': label }, items.map((o) => h('button', { type: 'button', 'aria-pressed': String(o[0] === cur), disabled, onclick: () => on(o[0]) }, o[1])));
-      const countText = (d) => { const n = d.count != null ? d.count : d.slides.length; const k = d.type === 'pdf' ? 'slides_pages' : 'slides_count'; return n === 1 ? t(k + '_1') : T(k, { n }); };
+      const countText = (d) => { if (kit.isClip(d) || kit.isPhotos(d)) return kit.count(d, true); const n = d.count != null ? d.count : d.slides.length; const k = d.type === 'pdf' ? 'slides_pages' : 'slides_count'; return n === 1 ? t(k + '_1') : T(k, { n }); };
       const mediaTag = (s) => { const m = (s.media || []); return (s.hidden ? ' · ' + t('slides_hidden') : '') + (m.some((x) => x.kind === 'video') ? ' · ' + t('slides_video') : m.length ? ' · ' + t('slides_audio') : ''); };
-      const mmss = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
 
       // ── Avancement : 0 à 100, ou null quand on ne peut pas encore le mesurer ──
       const pctOf = (d) => { const g = d && d.progress; return g && g.step === 'slides' && g.total ? Math.round(g.n / g.total * 100) : null; };
@@ -641,9 +693,10 @@
         SL.decks.forEach((d) => {
           const lv = deckLive(d.id), conv = d.status === 'converting', warn = !conv && fontsMissing(d).length > 0;
           const main = h('button', { type: 'button', class: 'bsp-sl-it' + (d.id === SL.cur ? ' on' : ''), 'aria-current': d.id === SL.cur ? 'true' : null, onclick: () => { SL.cur = d.id; openWorkspace(); } },
-            h('span', { class: 'ic ' + d.type }, d.type === 'pdf' ? 'PDF' : 'PPTX'),
+            h('span', { class: 'ic ' + d.type }, kit.label(d.type)),
             h('span', { class: 'tx' }, h('b', { title: d.name }, d.name), h('small', { data: conv ? { prog: d.id } : {} }, conv ? progText(d, true) : d.status === 'error' ? t('slides_import_failed') : countText(d)),
-              conv ? bar(pctOf(d), { data: { prog: d.id } }) : null, warn ? h('small', { class: 'warn' }, '⚠ ' + fontsTitle(d)) : null),
+              conv ? bar(pctOf(d), { data: { prog: d.id } }) : null, warn ? h('small', { class: 'warn' }, '⚠ ' + fontsTitle(d)) : null,
+              d.missing ? h('small', { class: 'warn' }, '⚠ ' + t('clip_missing')) : kit.running(d.id) ? h('small', { class: 'warn', data: { cplist: d.id } }, kit.copyLine(d.id)) : null),
             lv ? h('em', {}, 'LIVE') : null);
           list.append(h('div', { class: 'bsp-sl-li' }, main, importing(d) ? iconBtn(CROSS, t('slides_cancel') + ' : ' + d.name, () => cancelImport(d)) : iconBtn(TRASH, t('slides_delete') + ' : ' + d.name, () => remove(d))));
         });
@@ -659,7 +712,7 @@
         const text = (s, cls) => box.append(h('div', { class: 'tx ' + (cls || '') }, s));
         if (dk && !SL.off[dk]) {
           const d = SL.full[dk], s = slideOf(d);
-          if (s) { box.style.aspectRatio = '16/9'; box.append(still('scr' + id, pic(d, s.th || s.img))); label = `${t('slides_setlist_kind')} : ${d.name}`; }
+          if (s) { box.style.aspectRatio = '16/9'; box.append(still('scr' + id, s.th || s.img ? pic(d, s.th || s.img) : '')); label = `${kit.isClip(d) || kit.isPhotos(d) ? kit.label(d.type).toLowerCase().replace(/^./, (c) => c.toUpperCase()) : t('slides_setlist_kind')} : ${d.name}`; }
         } else if (sub && typeof bspGetSubtitle === 'function') {
           const b = bspGetSubtitle(sub), v = b ? (b.value || b.label || '') : ''; text(v, 'low'); label = `${t('slides_subtitle')} : ${v}`;
         } else if (contentLive() && !isBlank(id) && !screenStopped(id)) {
@@ -676,63 +729,32 @@
       const screensSig = () => JSON.stringify([outputs(), SL.live, SL.off, contentLive(), typeof liveKind !== 'undefined' ? liveKind : '', lastLiveState && lastLiveState.payload ? lastLiveState.payload.seq : 0, outputs().map((o) => [subtitleOn(o[0]), screenStopped(o[0])])]);
       let shownSig = '';
 
-      function mediaCard(d, s) {
-        const list = s.media || []; if (!list.length) return null;
-        const card = h('div', { class: 'bsp-sl-med' });
-        let playable = false;
-        list.forEach((m) => {
-          if (!m.src) { card.append(h('p', { class: 'warn' }, T('slides_warn_' + (m.warn || 'missing'), { name: m.file || m.name || t('slides_' + m.kind) }))); return; }
-          playable = true;
-          const k = mkey(d, s, m);
-          if (!SL.play[k]) setPlay(k, false, 0, loopOf(d, s, m));
-          if (!SL.dur[k]) {
-            const probe = document.createElement(m.kind === 'audio' ? 'audio' : 'video');
-            probe.preload = 'metadata'; probe.muted = true;
-            probe.onloadedmetadata = () => { SL.dur[k] = isFinite(probe.duration) ? probe.duration : 0; probe.removeAttribute('src'); tick(); };
-            probe.src = (base() || '') + fileUrl(d, 'media', m.src);
-          }
-          const send1 = () => { if (deckLive(d.id)) broadcast(); else saveSession(); syncBig(); tick(); };
-          card.append(
-            h('b', {}, t('slides_media_' + m.kind) + (list.length > 1 ? ' — ' + (m.name || '') : '')),
-            h('div', {},
-              btn('', () => { const p = posOf(k), end = SL.dur[k] && p >= SL.dur[k] - 0.05; setPlay(k, !SL.play[k].on || !!end, end ? 0 : p); send1(); }, '', { data: { play: k } }),
-              h('input', { type: 'range', min: '0', max: '1000', step: '1', 'aria-label': t('slides_position'), data: { pos: k }, oninput: (e) => { e.target.dataset.drag = '1'; setPlay(k, SL.play[k].on, e.target.value / 1000 * (SL.dur[k] || 0)); syncBig(); tick(); }, onchange: (e) => { delete e.target.dataset.drag; send1(); } }),
-              h('span', { data: { time: k } }),
-              btn('↻ ' + t('slides_loop'), () => {
-                const p = posOf(k), v = !SL.play[k].loop, done = v && !SL.play[k].on && SL.dur[k] && p >= SL.dur[k] - 0.05;
-                SL.loop[k] = v; savePrefs();
-                setPlay(k, SL.play[k].on || !!(done && deckLive(d.id)), done ? 0 : p, v); // déjà finie à l'antenne : elle repart
-                send1();
-              }, '', { title: t('slides_loop_tip'), data: { loop: k } })));
-        });
-        if (playable) {
-          card.append(
-            h('label', {}, t('slides_volume'), h('input', { type: 'range', min: '0', max: '100', id: 'bsp-sl-vol', oninput: (e) => { SL.vol = e.target.value / 100; savePrefs(); if (deckLive(d.id)) broadcastSoon(); } })),
-            h('label', {}, t('slides_sound_on'), select([['all', t('slides_all')], ...outputs()], outputs().some((o) => o[0] === SL.sound) ? SL.sound : 'all', (v) => { SL.sound = v; savePrefs(); if (deckLive(d.id)) broadcast(); })));
-          card.querySelector('#bsp-sl-vol').value = Math.round(SL.vol * 100);
-        }
-        return card;
+      /** Réglage changé : aux écrans si c'est à l'antenne, sinon dans l'aperçu seulement. */
+      function send(d, quiet) {
+        syncBig(); tick();
+        if (quiet || !d) return;
+        if (deckLive(d.id)) broadcast(); else saveSession();
       }
       let soon = 0; const broadcastSoon = () => { clearTimeout(soon); soon = setTimeout(() => broadcast(), 120); };
       const select = (items, cur, on) => { const s = h('select', { onchange: () => on(s.value) }, items.map((o) => h('option', { value: o[0] }, o[1]))); s.value = cur; return s; };
 
       const syncBig = () => { const b = document.querySelector('#bsp-sl-big .bsp-slide-box'); if (b) bspSlidesSyncMedia(b, playState(), { vol: 0, sound: false }); };
       function tick() {
-        Object.keys(SL.play).forEach((k) => { const p = SL.play[k], d = SL.dur[k]; if (p.on && d && !p.loop && posOf(k) >= d) { p.on = false; p.pos = d; } });
-        const w = $('bsp-slw'); if (!w || !SL.open) return;
-        w.querySelectorAll('[data-play]').forEach((b) => { const p = SL.play[b.dataset.play]; b.textContent = t(p && p.on ? 'slides_pause' : 'slides_play'); });
-        w.querySelectorAll('[data-loop]').forEach((b) => { const p = SL.play[b.dataset.loop], v = !!(p && p.loop); b.classList.toggle('ok', v); b.setAttribute('aria-pressed', String(v)); });
-        w.querySelectorAll('[data-time]').forEach((b) => { b.textContent = mmss(posOf(b.dataset.time)) + ' / ' + mmss(SL.dur[b.dataset.time] || 0); });
-        w.querySelectorAll('[data-pos]').forEach((b) => { if (!b.dataset.drag) b.value = SL.dur[b.dataset.pos] ? posOf(b.dataset.pos) / SL.dur[b.dataset.pos] * 1000 : 0; });
+        Object.keys(SL.play).forEach((k) => {
+          const p = SL.play[k], e = kit.span(k)[1];
+          if (p.on && e && !p.loop && !SL.drag && posOf(k) >= e) { p.on = false; p.pos = e; finished(k); }
+        });
+        const w = $('bsp-slw'); if (w && SL.open) kit.tick(w);
       }
+      setInterval(() => { tick(); kit.autoTick(); }, 250);
       setInterval(() => {
-        tick();
         // Un autre onglet, le téléphone… ont pu changer ce qui est à l'antenne.
-        if (SL.open && !draft() && screensSig() !== shownSig && !document.querySelector('#bsp-slw select:focus')) render();
+        if (SL.open && !SL.drag && !draft() && screensSig() !== shownSig && !document.querySelector('#bsp-slw select:focus')) render();
       }, 500);
 
       let bigKey = '', bigEl = null, dragFrom = -1;
       function render() {
+        if (SL.drag) return; // une poignée est tenue : on redessinera au relâchement
         renderSide();
         const host = $('editor-container'); if (!host || !SL.open) return;
         let w = $('bsp-slw');
@@ -746,7 +768,7 @@
         else if (!sum) out.push(message('', SL.loaded ? t('slides_pick') : ''));
         else if (sum.status === 'error') out.push(message(sum.name, t(sum.error === 'no-powerpoint' ? 'slides_err_noppt' : 'slides_err_convert'),
           h('div', { class: 'row' }, btn(t('slides_retry'), () => redo(sum), 'ok'), btn(t('slides_delete'), () => remove(sum)))));
-        else if (!d || !d.slides.length) { out.push(sum.status === 'converting' ? message(sum.name, '', h('p', { data: { prog: sum.id } }, progText(sum)), bar(pctOf(sum), { data: { prog: sum.id } }), importing(sum) ? btn(t('slides_cancel'), () => cancelImport(sum)) : null) : message(sum.name, t('slides_converting'))); if (sum.status === 'ready') fetchNow(sum.id); }
+        else if (!d || (!d.slides.length && !kit.isPhotos(d))) { out.push(sum.status === 'converting' ? message(sum.name, '', h('p', { data: { prog: sum.id } }, progText(sum)), bar(pctOf(sum), { data: { prog: sum.id } }), importing(sum) ? btn(t('slides_cancel'), () => cancelImport(sum)) : null) : message(sum.name, t('slides_converting'))); if (sum.status === 'ready') fetchNow(sum.id); }
         else out.push(...workspace(d, sum));
         out.push(h('div', { class: 'bsp-sl-foot' },
           h('div', { class: 'cap' }, h('span', {}, t('slides_screens')), btn(t('slides_clear_all'), clearAll, 'sm')),
@@ -781,9 +803,9 @@
         const r = draft(), s = r ? (d.slides.find((x) => x.sid === r.sid) || slideOf(d)) : slideOf(d), i = d.slides.indexOf(s);
         const ppt = d.type === 'pptx', grid = SL.view === 'grid' && !r, saving = SL.busy === d.id;
         const on = outputs().filter((o) => shownOn(o[0]) === d.id), live = on.length > 0;
-        const out = [];
+        const out = [], media = kit.isClip(d) || kit.isPhotos(d);
 
-        out.push(h('div', { class: 'bsp-sl-hd' },
+        if (!media) out.push(h('div', { class: 'bsp-sl-hd' },
           h('div', { class: 'ttl' }, h('strong', { title: d.name }, d.name), h('small', {}, countText(d) + (sum.status === 'converting' ? ' · ' + t('slides_converting') : ''))),
           d.editable ? btn(t('slides_edit'), startEdit, '', { disabled: !!r || saving || sum.status === 'converting' }) : null,
           ppt ? btn(t('slides_open_ppt'), openPpt) : null,
@@ -798,15 +820,21 @@
         // Barre de commande, toujours au-dessus de la diapo.
         const tg = targets(), mine = tg.some((x) => shownOn(x) === d.id) && tg.every((x) => shownOn(x) === d.id || screenStopped(x)), busy = !mine && tg.some(busyOther);
         const where = SL.target === 'all' ? t('slides_everywhere') : T('slides_on', { name: nameOf(SL.target) });
-        out.push(h('div', { class: 'bsp-sl-bar' },
+        const theBar = h('div', { class: 'bsp-sl-bar' },
           seg([['all', t('slides_all')], ...outputs()], SL.target, (v) => { SL.target = v; savePrefs(); render(); }, t('slides_screens')),
-          btn(t(mine ? 'slides_stop' : busy ? 'slides_replace' : 'slides_project') + ' ' + where, () => (mine ? stop(SL.target) : project(d.id)), 'go' + (mine ? ' on' : busy ? ' swap' : ''), { id: 'bsp-sl-go' }),
-          seg([['one', t('slides_view_one')], ['grid', t('slides_view_grid')]], r ? 'one' : SL.view, (v) => { SL.view = v; savePrefs(); render(); }, t('slides_view_grid'), !!r),
-          h('div', { class: 'nav' }, btn('←', () => step(-1), '', { 'aria-label': t('slides_prev'), disabled: i <= 0 }), h('output', {}, `${i + 1} / ${d.slides.length}`), btn('→', () => step(1), '', { 'aria-label': t('slides_next'), disabled: i >= d.slides.length - 1 })),
-          h('label', {}, t('slides_fade'), select([['0', t('slides_none')], ['300', '0,3 s'], ['600', '0,6 s'], ['1200', '1,2 s'], ['2000', '2 s']], String(SL.fade), (v) => { SL.fade = Number(v); savePrefs(); }))));
+          btn(t(mine ? 'slides_stop' : busy ? 'slides_replace' : 'slides_project') + ' ' + where, () => {
+            if (mine) { SL.ask = null; stop(SL.target); return; }
+            if (kit.notReady(d, SL.target)) { SL.ask = { id: d.id, target: SL.target }; render(); return; }
+            project(d.id);
+          }, 'go' + (mine ? ' on' : busy ? ' swap' : ''), { id: 'bsp-sl-go', disabled: !s }),
+          media ? null : seg([['one', t('slides_view_one')], ['grid', t('slides_view_grid')]], r ? 'one' : SL.view, (v) => { SL.view = v; savePrefs(); render(); }, t('slides_view_grid'), !!r),
+          media ? null : h('div', { class: 'nav' }, btn('←', () => step(-1), '', { 'aria-label': t('slides_prev'), disabled: i <= 0 }), h('output', {}, `${i + 1} / ${d.slides.length}`), btn('→', () => step(1), '', { 'aria-label': t('slides_next'), disabled: i >= d.slides.length - 1 })),
+          h('label', {}, t('slides_fade'), select([['0', t('slides_none')], ['300', '0,3 s'], ['600', '0,6 s'], ['1200', '1,2 s'], ['2000', '2 s']], String(SL.fade), (v) => { SL.fade = Number(v); savePrefs(); })));
+        if (!media) out.push(theBar);
 
         const off = live && !!SL.off[d.id];
         const liveText = off ? t('slides_off') : live ? (on.length === outputs().length ? t('slides_live_all') : T('slides_live_on', { names: on.map((o) => o[1]).join(', ') })) : t('slides_preview');
+        if (media) return kit.space(d, sum, theBar, live, off, kit.isClip(d) || !off ? liveText : t('slides_off'));
         if (grid) {
           const g = h('div', { class: 'bsp-sl-grid', style: `--gw:${SL.tile}px` });
           d.slides.forEach((x, n) => {
@@ -825,7 +853,7 @@
           });
           const size = h('input', { type: 'range', min: '130', max: '460', oninput: () => { SL.tile = Number(size.value); g.style.setProperty('--gw', SL.tile + 'px'); savePrefs(); } }); size.value = SL.tile;
           out.push(h('div', { class: 'cap' }, h('span', { class: live ? 'lv' : '' }, liveText), h('span', { class: 'grow' }, saving ? t('slides_saving') : t(live ? 'slides_grid_live' : 'slides_grid_pick') + (d.editable ? ' ' + t('slides_grid_drag') : '')), h('label', {}, t('slides_size'), size)), g);
-          const m = mediaCard(d, s); if (m && live) out.push(m);
+          const m = kit.transport(d, s); if (m && live) out.push(m);
           return out;
         }
 
@@ -853,16 +881,16 @@
         const cap = r ? T(live ? 'slides_edit_live' : 'slides_edit_hint', { n: i + 1 }) + (boxes().length ? '' : ' ' + t('slides_edit_none')) : liveText;
         const nx = d.slides.slice(i + 1).find((x) => !x.hidden);
         out.push(h('div', { class: 'bsp-sl-row' },
-          h('div', {}, tools, h('div', { class: 'cap' }, h('span', { class: live && !r ? 'lv' : '' }, cap)), big),
+          h('div', {}, tools, h('div', { class: 'cap' }, h('span', { class: live && !r ? 'lv' : '' }, cap)), big, r ? null : kit.transport(d, s)),
           h('div', { class: 'side' },
             r ? null : h('div', {}, h('div', { class: 'cap' }, t('slides_next_one')), nx ? h('button', { type: 'button', class: 'bsp-sl-st bsp-sl-nx', style: `aspect-ratio:${d.ar}`, title: t('slides_next'), 'aria-label': t('slides_next'), onclick: () => go(nx.sid) }, still('nx', pic(d, nx.th || nx.img))) : h('div', { class: 'bsp-sl-st', style: `aspect-ratio:${d.ar}` }, h('div', { class: 'tx vide' }, t('slides_end')))),
-            r ? null : mediaCard(d, s))));
+            r ? null : kit.settings(d, s), r ? null : kit.copies(d))));
         out.push(h('div', {}, h('div', { class: 'cap' }, t(live && !r ? 'slides_all_live' : 'slides_all_slides')), h('div', { class: 'bsp-sl-th' }, d.slides.map((x, n) => { const b = thumb(d, x, n, x === s, live && !r); b.addEventListener('click', () => pick(x.sid)); return b; }))));
         return out;
       }
       function thumb(d, x, n, cur, live, big) {
         return h('button', { type: 'button', class: 'bsp-sl-tb' + (cur ? ' cur' : '') + (cur && live ? (SL.off[d.id] ? ' is-off' : ' live') : '') + (x.hidden ? ' off' : ''), 'aria-current': cur ? 'true' : null },
-          h('span', { class: 'bsp-sl-st', style: `aspect-ratio:${d.ar}` }, still(big ? 'g' : 't', pic(d, x.th || x.img))), String(n + 1) + mediaTag(x));
+          h('span', { class: 'bsp-sl-st', style: `aspect-ratio:${d.ar}` }, still(big ? 'g' : 't', x.th || x.img ? pic(d, x.th || x.img) : '')), String(n + 1) + mediaTag(x));
       }
       async function openPpt() {
         try { await call('/' + SL.cur + '/open', { method: 'POST' }); SL.watchUntil = Date.now() + 4 * 3600e3; toast(t('slides_open_ppt_done')); }
@@ -882,7 +910,7 @@
         div.className = 'song-item bsp-ssl-row' + (SL.open && SL.cur === s.deckId ? ' active' : '') + (miss ? ' is-missing' : '') + (lv ? ' is-live' : '');
         div.dataset.index = String(i);
         const name = (d ? d.name : s.title) || '—';
-        div.append(h('span', { class: 'bsp-sl-ic ' + (s.type || 'pptx') }, s.type === 'pdf' ? 'PDF' : 'PPTX'),
+        div.append(h('span', { class: 'bsp-sl-ic ' + (s.type || 'pptx') }, kit.label(s.type)),
           h('div', { class: 'bsp-ssl-main' }, h('div', { class: 'bsp-ssl-top' }, lv ? h('span', { class: 'bsp-ssl-live' }, 'LIVE') : h('span', { class: 'bsp-ssl-kind' }, t('slides_setlist_kind'))),
             h('div', { class: 'bsp-ssl-name', title: name }, miss ? name + ' — ' + t('slides_missing') : name), d ? h('div', { class: 'bsp-ssl-sub' }, countText(d)) : null),
           h('div', { class: 'bsp-ssl-tools' }, h('span', { class: 'drag-handle' }, '☰'), h('span', { style: 'cursor:pointer', title: t('setlist_subtitle_remove'), onclick: (e) => { if (typeof removeFromSet === 'function') removeFromSet(i, e); } }, '✕')));
@@ -910,16 +938,24 @@
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
           return;
         }
-        if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+        if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { if (mine && e.key === ' ') e.stopPropagation(); return; }
         if (draft()) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopPropagation(); undo(); } return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === ' ' && e.target.closest('button,a')) { e.stopPropagation(); return; }
+        if (e.target.closest('[data-tl]') && e.key !== ' ') return; // la barre de temps a ses propres flèches
+        if (deck() && kit.key(e, deck())) { e.preventDefault(); e.stopPropagation(); return; }
         const n = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
         if (n) { e.preventDefault(); e.stopPropagation(); step(n); return; }
-        if (e.key === 'Enter') { if (e.target.closest('button,a')) { e.stopPropagation(); return; } e.preventDefault(); e.stopPropagation(); const d = deck(); if (d && !targets().every((x) => shownOn(x) === d.id)) project(d.id); return; }
+        if (e.key === 'Enter') { if (e.target.closest('button,a')) { e.stopPropagation(); return; } e.preventDefault(); e.stopPropagation(); const d = deck(); if (d && !targets().every((x) => shownOn(x) === d.id)) $('bsp-sl-go').click(); return; }
         if (['ArrowUp', 'ArrowDown'].includes(e.key) || /^[1-6]$/.test(e.key)) e.stopPropagation();
       }, true);
 
       // ── Démarrage ──
+      kit = bspSlidesMediaKit({
+        SL, T, h, btn, seg, select, toast, call, deck, mkey, posOf, setPlay, deckLive, outputs, slideOf, base, pic, thumb, pick, pickFile, remove, addToSetlist, savePrefs, bar, setBar, project,
+        render: () => render(), poll: () => poll(), changed: () => changed(), tick: () => tick(), send, showSlide, show: () => { if (SL.tab || SL.open) openWorkspace(); else render(); },
+        sendSoon: (d) => { syncBig(); tick(); if (deckLive(d.id)) broadcastSoon(); }
+      });
       const side = h('div', { id: 'bsp-sl-side' });
       const tabs = document.querySelector('#sidebar .sidebar-tabs'); if (tabs) tabs.after(side);
       const prevLang = window.refreshTranslatedRuntimeUi;

@@ -11,10 +11,12 @@
  * mode navigateur/OBS.
  */
 
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('bspDesktop', {
   isElectron: true,
+  // Emplacement d'un fichier choisi par l'utilisateur : une vidéo de 5 Go se lit sur place, sans copie.
+  pathOf: (file) => { try { return webUtils.getPathForFile(file); } catch (_) { return ''; } },
   // Liste des moniteurs physiques : [{ id, index, label, primary, bounds, ... }].
   listDisplays: () => ipcRenderer.invoke('bsp:list-displays'),
   // Ouvre/refocalise une fenêtre plein écran pour outputId sur un moniteur.
